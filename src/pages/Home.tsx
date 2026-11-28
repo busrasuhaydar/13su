@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, CalendarPlus, ChevronLeft, ChevronRight, Lightbulb, ListPlus, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, CalendarPlus, ChevronLeft, ChevronRight, EyeOff, Lightbulb, ListPlus, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
 import { useWeather } from '../components/Shell';
 import { useEditors } from '../components/Editors';
 import { TaskRow } from '../components/TaskRow';
@@ -13,7 +13,7 @@ import { flag } from '../lib/countries';
 import { REMINDER_OPTIONS, RRULE_LABEL } from '../lib/types';
 import { isCollectionProject, shareOriginal, useNfts } from '../lib/nft';
 import { HeroArt } from '../components/HeroArt';
-import { bostonTime, useHomePrefs } from '../lib/ui';
+import { bostonTime, useHomePrefs, usePrefsWriter } from '../lib/ui';
 import { IDEA_CATEGORY_LABEL, OPP_DATE_LABEL, PLATFORM_LABEL, POST_STATUS_LABEL, type Platform, type Task } from '../lib/types';
 import { EVENT_KIND_LABEL, PRIORITY_ORDER, PROJECT_STATUS_LABEL } from '../lib/types';
 
@@ -267,18 +267,42 @@ export default function Home() {
   );
 }
 
+/** "Created Nov 28 · 14:02 · Edited Nov 28 · 15:10" (edited only when it really changed later). */
+function Stamp({ created, updated }: { created: string; updated?: string | null }) {
+  const at = (iso: string) => `${formatShort(dayKeyOf(iso))} · ${hhmm(minutesOf(iso))}`;
+  const edited = updated && new Date(updated).getTime() - new Date(created).getTime() > 60_000;
+  return (
+    <span className="stamp small muted">
+      <time dateTime={created}>Created {at(created)}</time>
+      {edited && <time dateTime={updated!}> · Edited {at(updated!)}</time>}
+    </span>
+  );
+}
+
 function TodoList() {
   const hp = useHomePrefs();
+  const write = usePrefsWriter();
+  const hidden = new Set(useProfile().data?.ui_prefs?.todo_hidden ?? []);
+  const hide = (ids: string[]) => write((u) => ({ ...u, todo_hidden: [...new Set([...(u.todo_hidden ?? []), ...ids])].slice(-500) }));
   const all = useTasks();
   const save = useSaveTask();
   const complete = useCompleteTask();
   const { openTask } = useEditors();
   const toast = useToast();
+  const qc = useQueryClient();
   const [t, setT] = useState('');
   const today = todayKey();
   const list = (all.data ?? []).filter((x) => !x.due_date && !x.starts_at && !x.parent_task_id && x.status !== 'cancelled');
-  const open = list.filter((x) => x.status !== 'done').sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
-  const doneL = list.filter((x) => x.status === 'done');
+  // newest change on top: adding or editing a to-do moves it up; completed ones stay below, struck through
+  const byEdit = (a: Task, b: Task) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at);
+  const open = list.filter((x) => x.status !== 'done').sort(byEdit);
+  const doneL = list.filter((x) => x.status === 'done' && !hidden.has(x.id)).sort((a, b) => (b.completed_at ?? b.updated_at).localeCompare(a.completed_at ?? a.updated_at));
+  async function remove(x: Task) {
+    if (!confirm(`Move “${x.title}” to trash?`)) return;
+    const { error } = await supabase.from('tasks').update({ deleted_at: new Date().toISOString() }).eq('id', x.id);
+    if (error) return toast.fail(error);
+    qc.invalidateQueries({ queryKey: ['tasks'] }); toast.ok('Moved to trash');
+  }
   async function add() {
     const v = t.trim(); if (!v) return;
     try { await save.mutateAsync({ title: v.slice(0, 200), priority: 'medium', status: 'todo' }); setT(''); } catch (x) { toast.fail(x); }
@@ -296,13 +320,19 @@ function TodoList() {
           {[...open, ...doneL].map((x) => (
             <div key={x.id} className={`todo-row${x.status === 'done' ? ' done' : ''}`}>
               <button type="button" className={`check${x.status === 'done' ? ' on' : ''}`} aria-label="Mark" onClick={async () => { try { await complete.mutateAsync({ id: x.id, done: x.status !== 'done' }); } catch (e) { toast.fail(e); } }}>{x.status === 'done' && <Check size={14} strokeWidth={3} />}</button>
-              <button type="button" className="todo-t" onClick={() => openTask(x)}><i className={`dot p-${x.priority}`} />{x.title}</button>
+              <button type="button" className="todo-t" onClick={() => openTask(x)}>
+                <span className="todo-main"><i className={`dot p-${x.priority}`} /><span>{x.title}</span></span>
+                <Stamp created={x.created_at} updated={x.updated_at} />
+              </button>
+              {x.status === 'done' && <button type="button" className="btn btn-ghost btn-sm icon-only" aria-label="Remove from Home" title="Remove from Home (stays in Tasks)" onClick={() => hide([x.id])}><EyeOff size={14} /></button>}
+              <button type="button" className="btn btn-ghost btn-sm icon-only" aria-label="Delete" title="Delete (moves to Trash)" onClick={() => remove(x)}><Trash2 size={14} /></button>
             </div>
           ))}
         </div>
       )}
       <div className="row" style={{ marginTop: 8 }}>
         <Link className="small" to="/tasks">All tasks →</Link>
+        {doneL.length > 0 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => hide(doneL.map((x) => x.id))}><EyeOff size={13} />Clear completed from Home</button>}
         {open.length > 0 && <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }} onClick={async () => { try { await save.mutateAsync({ id: open[0].id, title: open[0].title, due_date: today }); toast.ok('First item moved to today'); } catch (e) { toast.fail(e); } }}>Move the first one to today</button>}
       </div>
     </section>
@@ -333,7 +363,8 @@ function IdeasCard() {
   const toast = useToast();
   const ideas = useIdeas();
   const [t, setT] = useState('');
-  const recent = (ideas.data ?? []).filter((i) => i.status !== 'archived').slice(0, 5);
+  // the last written or edited idea comes first
+  const recent = (ideas.data ?? []).filter((i) => i.status !== 'archived').sort((a, b) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at)).slice(0, 5);
   async function save() {
     const v = t.trim(); if (!v) return;
     const [first, ...rest] = v.split('\n');
@@ -352,7 +383,8 @@ function IdeasCard() {
           {recent.map((i) => (
             <Link key={i.id} to="/ideas" className="idea-it">
               <b>{i.title}</b>
-              <span className="small muted">{IDEA_CATEGORY_LABEL[i.category]} · {formatRelative(dayKeyOf(i.created_at))}{dayKeyOf(i.created_at) !== todayKey() && <time className="idea-when" dateTime={i.created_at}>{formatShort(dayKeyOf(i.created_at))} · {hhmm(minutesOf(i.created_at))}</time>}</span>
+              <span className="small muted">{IDEA_CATEGORY_LABEL[i.category]}</span>
+              <Stamp created={i.created_at} updated={i.updated_at} />
             </Link>
           ))}
         </div>

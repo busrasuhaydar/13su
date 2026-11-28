@@ -495,7 +495,7 @@ export function useProjectContacts() {
 
 // ── Ideas ve notlar ─────────────────────────────────
 export function useIdeas() {
-  return useQuery({ queryKey: ['ideas'], queryFn: () => run<Idea[]>(supabase.from('ideas').select('*').is('deleted_at', null).order('created_at', { ascending: false })) });
+  return useQuery({ queryKey: ['ideas'], queryFn: () => run<Idea[]>(supabase.from('ideas').select('*').is('deleted_at', null).order('updated_at', { ascending: false })) });
 }
 export function useNotes(projectId: string) {
   return useQuery({ queryKey: ['notes', projectId], queryFn: () => run<Note[]>(supabase.from('notes').select('*').eq('project_id', projectId).is('deleted_at', null).order('created_at', { ascending: false })) });

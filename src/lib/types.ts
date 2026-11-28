@@ -68,7 +68,7 @@ export interface SocialPost {
   hashtags: string[]; links: string[]; status: PostStatus; scheduled_at: string | null; published_at: string | null; notes: string | null;
   created_at: string; updated_at: string; post_targets?: PostTarget[];
 }
-export interface Idea { id: string; title: string; body: string | null; category: IdeaCategory; status: 'new' | 'developing' | 'converted' | 'archived'; converted_project_id: string | null; project_id: string | null; created_at: string; position?: number | null }
+export interface Idea { id: string; title: string; body: string | null; category: IdeaCategory; status: 'new' | 'developing' | 'converted' | 'archived'; converted_project_id: string | null; project_id: string | null; created_at: string; updated_at?: string; position?: number | null }
 export interface Note { id: string; project_id: string | null; task_id: string | null; kind: 'note' | 'reference'; title: string; body: string | null; url: string | null; created_at: string; updated_at: string }
 export interface MemoryEntry { id: string; project_id: string; kind: MemoryKind; body: string; decided_on: string; supersedes: string | null; source: string; created_at: string }
 export interface ChangeLogRow { id: number; table_name: string; row_id: string; op: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; at: string }

@@ -1,6 +1,11 @@
 // Turkish UI dictionary: English UI text (exact, trimmed) → Turkish. Used by src/lib/i18n.ts when the TR button is on.
 // Add new UI strings here when you add English text to the app.
 export const TR: Record<string, string> = {
+"Edited": "Düzenlendi",
+"Remove from Home": "Ana sayfadan kaldır",
+"Remove from Home (stays in Tasks)": "Ana sayfadan kaldır (Görevler’de kalır)",
+"Delete (moves to Trash)": "Sil (Çöp Kutusu’na taşınır)",
+"Clear completed from Home": "Tamamlananları ana sayfadan kaldır",
 "Next 7 days scheduled ·": "Önümüzdeki 7 gün planlandı ·",
 "more": "daha",
 "Notion export (.zip with Markdown & CSV), Evernote (.enex), Markdown / text (.md, .txt) and CSV. Everything is read on your device; you’ll see a preview before anything is saved.": "Notion dışa aktarımı (Markdown ve CSV içeren .zip), Evernote (.enex), Markdown / metin (.md, .txt) ve CSV. Her şey cihazında okunur; kaydedilmeden önce önizleme görürsün.",
