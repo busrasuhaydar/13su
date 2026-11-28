@@ -1953,3 +1953,13 @@ body.fx-dragging .fx-grip { cursor: grabbing; }
 .lb .lb-info p, .lb .lb-info .desc, .lb .lb-info li { color: #3A2131; line-height: 1.6; }
 .lb .lb-info .muted, .lb .lb-info .small { color: #6B4A5E; }
 .lb .lb-img { image-rendering: auto; }
+/* Artwork viewer, final: real crystal glass (you see the colours behind, softly), with crisp dark text on a soft frost */
+.lb .lb-card { background: linear-gradient(160deg, rgba(255,255,255,.5), rgba(255,236,248,.38) 55%, rgba(236,228,255,.44)) !important;
+  backdrop-filter: blur(48px) saturate(1.9) brightness(1.1) !important; -webkit-backdrop-filter: blur(48px) saturate(1.9) brightness(1.1) !important;
+  box-shadow: 0 30px 80px -20px rgba(40,10,30,.55), inset 0 0 0 1px rgba(255,255,255,.75), inset 0 1px 0 rgba(255,255,255,.95) !important; }
+.lb .lb-card::before { opacity: .55; }
+.lb .lb-info { position: relative; margin: 6px; border-radius: 20px; background: linear-gradient(170deg, rgba(255,255,255,.5), rgba(255,246,251,.34)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.6); }
+.lb .lb-info, .lb .lb-info p, .lb .lb-info .desc, .lb .lb-info li { color: #24101E; text-shadow: 0 0 10px rgba(255,255,255,.75), 0 1px 1px rgba(255,255,255,.6); }
+.lb .lb-info h2 { color: #9C1F5A; text-shadow: 0 0 12px rgba(255,255,255,.85), 0 1px 0 rgba(255,255,255,.9); }
+.lb .lb-info .muted, .lb .lb-info .small { color: #5A3550; }
+@media (max-width: 860px) { .lb .lb-info { margin: 0; border-radius: 0; } }

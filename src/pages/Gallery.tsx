@@ -90,6 +90,8 @@ export default function CommonGallery() {
           </DragList>
         )}
       </section>
+      {/* My Collections (NFTs) also in the All view */}
+      {kind === '' && <NftPane />}
       {selMode && <BulkBar selected={sel} total={list.length} fromProject={proj && proj !== 'none' ? proj : null} linkedProjects={linkedProjects} onAll={() => setSel(list.map((f) => f.id))} onClear={endSel} />}
       {open && <Viewer file={open} projectIds={projOf(open.id)} onClose={() => setOpen(null)} />}
     </>

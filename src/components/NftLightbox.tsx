@@ -201,13 +201,14 @@ export function Lightbox({ items, index, setIndex, onClose }: { items: Nft[]; in
   const n = items[index];
   const copy = useCopy();
   const toast = useToast();
-  const [loaded, setLoaded] = useState(false);
+  // which image finished loading (an image served instantly from the device cache can finish before effects run)
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const strip = useRef<HTMLDivElement>(null);
   const go = useCallback((d: number) => setIndex((index + d + items.length) % items.length), [index, items.length, setIndex]);
-  useEffect(() => { setLoaded(false); setFailed(false); setMsg(''); }, [index]);
+  useEffect(() => { setFailed(false); setMsg(''); }, [index]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement; if (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') return;
@@ -222,6 +223,7 @@ export function Lightbox({ items, index, setIndex, onClose }: { items: Nft[]; in
   useEffect(() => { [1, -1, 2, -2].forEach((d) => { const m = items[(index + d + items.length) % items.length]; const u = m && displayUrl(m); if (u) { const im = new Image(); im.decoding = 'async'; im.src = u; } }); }, [index, items]);
   const from = Math.max(0, index - 25), to = Math.min(items.length, index + 26);
   const src = failed ? (n.original ?? n.thumb) : displayUrl(n);
+  const loaded = !!src && loadedSrc === src;
   const detail = [n.name, n.description, n.opensea, n.superrare].filter(Boolean).join('\n\n');
   async function save(video = false) { setBusy('save'); const r = await saveOriginal(n, video); toast.ok(r === 'saved' ? 'Original file downloaded' : 'Original opened in a new tab'); setBusy(''); }
   async function copyImg() { setBusy('img'); try { await copyImage(n); toast.ok('Image copied: paste with Cmd+V'); } catch (x) { toast.fail(x); } setBusy(''); }
@@ -243,7 +245,7 @@ export function Lightbox({ items, index, setIndex, onClose }: { items: Nft[]; in
         <div className="lb-stage">
           <ZoomStage onSwipe={go} resetKey={nftKey(n)}>
             {n.thumb && !loaded && <img className="lb-ph" src={n.thumb} alt="" draggable={false} />}
-            {src && <img key={src} className="lb-img" src={src ?? undefined} alt={n.name} draggable={false} decoding="async" fetchPriority="high" onLoad={() => setLoaded(true)} onError={() => { if (!failed) setFailed(true); }} style={{ opacity: loaded ? 1 : 0 }} />}
+            {src && <img key={src} className="lb-img" src={src ?? undefined} alt={n.name} draggable={false} decoding="async" fetchPriority="high" ref={(el) => { if (el?.complete && el.naturalWidth && src) setLoadedSrc(src); }} onLoad={() => setLoadedSrc(src)} onError={() => { if (!failed) setFailed(true); }} style={{ opacity: loaded ? 1 : 0 }} />}
           </ZoomStage>
           {!loaded && <span className="lb-spin">Loading original…</span>}
           <div className="lb-mnav">
