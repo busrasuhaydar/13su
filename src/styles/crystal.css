@@ -1906,3 +1906,40 @@ body.fx-dragging .main { pointer-events: none; }
 .todo-row.done .stamp { text-decoration: none; }
 .todo-row .icon-only { flex: none; opacity: .7; }
 .todo-row .icon-only:hover { opacity: 1; }
+/* Background gallery (Settings → Personalize): every background ever used */
+.bg-gal { display: grid; gap: 8px; margin-top: 14px; }
+.bg-gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.bg-gal-it { position: relative; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: #fff; box-shadow: 0 0 0 2px #fff, 0 8px 20px -10px rgba(140,30,100,.5); }
+.bg-gal-it img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bg-gal-it.on { box-shadow: 0 0 0 3px #FF4FA8, 0 8px 20px -8px rgba(194,31,120,.6); }
+.bg-gal-def { background: url('/arkaplan.webp') 78% 50% / cover; }
+.bg-gal-lbl { position: absolute; left: 6px; bottom: 6px; display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.85); font-size: 11px; font-weight: 700; color: var(--rose-700, #A82D5E); }
+.bg-gal-on { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #FF4FA8; color: #fff; }
+/* own background expected: never flash the castle while it loads (index.html sets .bg-pending) */
+html.bg-pending:not(.has-bg) body { background-image: linear-gradient(180deg, #A99AF0 0%, #E9A9DE 38%, #FFC8B4 66%, #C9B3EE 100%) !important; }
+
+/* ── Free placement (tablet & computer): boxes sit exactly where they were dropped, never overlapping ── */
+.main.fx-free { position: relative; min-height: var(--fx-mh, auto); }
+.main.fx-free .fx-abs { position: absolute !important; left: var(--fx-l) !important; top: var(--fx-t) !important; width: var(--fx-wd) !important; height: var(--fx-ht) !important;
+  max-width: none !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; transform: none !important; grid-column: auto !important; grid-row: auto !important; overflow: auto; z-index: 1; box-sizing: border-box; }
+.main.fx-free .fx-abs > .glass.panel, .main.fx-free .fx-abs > section, .main.fx-free .fx-abs > .hero { height: 100%; min-height: 0; overflow: auto; box-sizing: border-box; }
+html:not(.editing) .main.fx-free .fx-abs.fx-hide { display: none !important; }
+body.fx-dragging .main.fx-free .fx-abs { transition: left .12s ease, top .12s ease; }
+/* sortable sections: in free placement the section's own edit row floats over the box instead of taking space; reorder handle not needed */
+.fx-free-on .main.fx-free .fx-abs > .ed-chrome { position: absolute; top: 6px; left: 6px; z-index: 4; margin: 0; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.85); box-shadow: 0 4px 14px rgba(120,40,90,.15); }
+.fx-free-on .main.fx-free .ed-grip, .fx-free-on .cv-bar .fx-grip, .fx-free-on .cv-item > .fx-rs-c { display: none !important; }
+.fx-free-on .main.fx-free .cv-item.cv-edit { margin-top: 0 !important; }
+.fx-free-on .main.fx-free .cv-layer { padding: 0; }
+/* overlay: move handle + controls at the top right of every box */
+.fx-box.fx-wide .fx-bar, .fx-box.fx-wide.fx-in-sort .fx-bar { top: 4px; right: 4px; left: auto; border-radius: 12px; }
+.fx-box.fx-wide { border-color: rgba(255,79,168,.6); }
+.fx-grip { cursor: grab; touch-action: none; }
+body.fx-dragging .fx-grip { cursor: grabbing; }
+.fx-guide { position: fixed; pointer-events: none; z-index: 61; background: #FF4FA8; opacity: .85; }
+.fx-guide-v { top: 0; bottom: 0; width: 1px; }
+.fx-guide-h { left: 0; right: 0; height: 1px; }
+.fx-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -6px 0 var(--s4, 16px); padding: 8px 14px; border-radius: 16px; background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.9); font-size: 13px; color: var(--ink-700, #5E3E52); }
+.fx-ctrl-t { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 220px; }
+.fx-gap { display: inline-flex; align-items: center; gap: 8px; }
+.fx-gap input { width: 120px; accent-color: #FF4FA8; }
+@media (pointer: coarse) { .fx-gap input { width: 150px; height: 28px; } }
