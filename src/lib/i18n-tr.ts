@@ -1,6 +1,9 @@
 // Turkish UI dictionary: English UI text (exact, trimmed) → Turkish. Used by src/lib/i18n.ts when the TR button is on.
 // Add new UI strings here when you add English text to the app.
 export const TR: Record<string, string> = {
+"Images": "Görseller",
+"Videos": "Videolar",
+"Posts": "Gönderiler",
 "to move a box anywhere · drag a corner or edge to resize ·": "ile kutuyu istediğin yere taşı · boyutlandırmak için köşeyi ya da kenarı sürükle ·",
 "to reorder · pull the bottom edge for height ·": "ile sırala · yükseklik için alt kenarı çek ·",
 "Free placement on this screen": "Bu ekranda serbest yerleşim",
