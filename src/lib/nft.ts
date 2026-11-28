@@ -110,3 +110,12 @@ export async function copyImage(n: Nft): Promise<void> {
   })() });
   await navigator.clipboard.write([item]);
 }
+
+/** Fast screen-size image for the viewer: the CDN's resized version (≈60 KB) instead of the full original from IPFS (MBs, slow).
+ *  The original is still used for "Save original", copy and share. */
+export function displayUrl(n: Nft, w = 1400): string | null {
+  const t = n.thumb ?? '';
+  if (/nft2-cdn\.alchemy\.com\/cdn-cgi\/image\//.test(t)) return t.replace(/cdn-cgi\/image\/[^/]+/, `cdn-cgi/image/width=${w},height=${w},fit=scale-down,format=auto,quality=86`);
+  if (/(^|\.)seadn\.io\//.test(t)) return `${t.split('?')[0]}?w=${w}`;
+  return n.original ?? n.thumb;
+}
