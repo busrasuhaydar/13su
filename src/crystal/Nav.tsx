@@ -15,7 +15,7 @@ import { useToast } from '../components/ui';
 import { QuickLinks } from '../components/QuickLinks';
 import { SideTree } from '../components/SideTree';
 import { openNewTemplate } from '../lib/templates';
-import { ChevronDown, ChevronRight, FolderPlus, PinOff, Trash2 } from 'lucide-react';
+import { FolderPlus, PinOff, Trash2 } from 'lucide-react';
 import { useNftEnabled } from '../lib/nft';
 import { useProfile } from '../lib/data';
 import { useFavorites, usePrefsWriter, type NavRef } from '../lib/ui';
@@ -106,19 +106,22 @@ function navJewel(n: number): CSSProperties {
 export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
   const loc = useLocation();
   const { on } = useEditMode();
-  const { lay, pins, groups, togglePin, addGroup, delGroup, collapse } = useNavLayout();
+  const { lay, pins, groups, togglePin, addGroup, delGroup } = useNavLayout();
   const fav = useFavorites();
   const navBy = new Map(NAV.map((n) => [n.match, n]));
   const pinBy = new Map(pins.map((p) => [`pin:${p.id}`, p]));
   const gIds = new Set(groups.map((g) => g.id));
-  const collapsed = new Set(lay.layout.collapsed ?? []);
+  const collapsed = new Set<string>();
   let cur: string | null = null;
   const nftOn = useNftEnabled();
   const rows = lay.items.filter((it) => !(hideHome && it.id === '/' && !lay.layout.order?.includes('/') && !on) && (nftOn || it.id !== '/collections')).map((it) => { if (gIds.has(it.id)) { cur = it.id; return { it, g: null as string | null }; } return { it, g: cur }; });
+  // a folded group still shows the page you are on
+  const isOn = (id: string) => { const n = navBy.get(id); return n ? isActive(loc.pathname, n) : loc.pathname === pinBy.get(id)?.href; };
+  const folded = (id: string, g: string | null) => !!g && collapsed.has(g) && !isOn(id);
   // Jewel colour = the item's position in the normal (not editing) menu, so edit mode keeps the same colours.
   const posOf = new Map<string, number>();
   let pos = 0;
-  rows.forEach(({ it, g }) => { if (!(it.hidden || (g && collapsed.has(g)))) posOf.set(it.id, ++pos); });
+  rows.forEach(({ it, g }) => { if (!(it.hidden || folded(it.id, g))) posOf.set(it.id, ++pos); });
   rows.forEach(({ it }) => { if (!posOf.has(it.id)) posOf.set(it.id, ++pos); });
   const body = (it: LayoutItem) => {
     const n = navBy.get(it.id), p = pinBy.get(it.id);
@@ -130,15 +133,12 @@ export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
       </Link>
     );
   };
-  const head = (it: LayoutItem) => (
-    <button key={it.id} type="button" className="nav-group-h" aria-expanded={!collapsed.has(it.id)} onClick={() => !on && collapse(it.id)}>
-      {collapsed.has(it.id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}<span className="lbl">{it.name}</span>
-    </button>
-  );
+  // group names are quiet labels: no arrows, nothing folds away, every section stays one tap away
+  const head = (it: LayoutItem) => <div key={it.id} className="nav-group-h" role="presentation"><span className="lbl">{it.name}</span></div>;
   if (!on) {
     return (
       <nav className="cr-nav" aria-label="Main menu">
-        {rows.map(({ it, g }) => (it.hidden || (g && collapsed.has(g)) ? null : gIds.has(it.id) ? head(it) : body(it)))}
+        {rows.map(({ it, g }) => (it.hidden || folded(it.id, g) ? null : gIds.has(it.id) ? head(it) : body(it)))}
       </nav>
     );
   }
@@ -275,7 +275,7 @@ export function IndexSheet({ onClose, pins, setPins }: { onClose: () => void; pi
       <QuickLinks onNavigate={onClose} compact />
       <SideTree onNavigate={onClose} compact />
       <div className="cr-index">
-        {names.ordered.map((n) => {
+        {names.ordered.map((n, i) => {
           const on = isActive(loc.pathname, n);
           const it = nm(n); const I = it?.Icon ?? n.Icon;
           const pinned = pins.includes(n.match);
@@ -284,6 +284,7 @@ export function IndexSheet({ onClose, pins, setPins }: { onClose: () => void; pi
               <Link to={n.to} onClick={onClose} className="cr-ix-main">
                 <span className="cr-gem sm"><I size={19} strokeWidth={1.7} /></span>
                 <span className="cr-ix-t"><b>{it?.name ?? n.label}</b><small>{n.hint}</small></span>
+                <span className="cr-ix-dots" aria-hidden="true" /><span className="cr-ix-pg" aria-hidden="true">{i + 1}</span>
               </Link>
               <button type="button" className={`cr-pin${pinned ? ' on' : ''}`} aria-pressed={pinned} aria-label={pinned ? `Unpin ${n.label} from the dock` : `Pin ${n.label} to the dock`} title={pinned ? 'Unpin from the dock' : 'Pin to bottom bar'} onClick={() => togglePin(n.match)}>
                 <Pin size={15} fill={pinned ? 'currentColor' : 'none'} />

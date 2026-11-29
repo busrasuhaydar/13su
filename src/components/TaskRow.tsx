@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { Check, Repeat, CalendarClock, X, ArrowRight, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
+import { Check, Repeat, CalendarClock, X, ArrowRight, CalendarDays, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { useCompleteTask, usePostponeTask, useSaveTask, useProjects, useTasks } from '../lib/data';
 import { addDays, dayKeyOf, formatRelative, hhmm, minutesOf, todayKey, toInstant } from '../lib/dates';
 import { PRIORITY_LABEL, type Task } from '../lib/types';
@@ -62,11 +62,11 @@ export function TaskRow({ task, overdue }: { task: Task; overdue?: boolean }) {
         {task.description && <p className="tr-desc">{task.description.replace(/[*_~={}|#>`]/g, '').slice(0, 160)}</p>}
         {open && <Subtasks parent={task} compact />}
         {overdue && (
-          <div className="acts" style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="btn btn-glass btn-sm" onClick={() => moveTo(todayKey())}><ArrowRight size={13} />Move to today</button>
-            <button type="button" className="btn btn-glass btn-sm" onClick={() => moveTo(addDays(todayKey(), 1))}><CalendarClock size={13} />Postpone to tomorrow</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => openTask(task)}>Reschedule</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={async () => { try { await save.mutateAsync({ id: task.id, title: task.title, status: 'cancelled' }); toast.ok('Task cancelled'); } catch (x) { toast.fail(x); } }}><X size={13} />Cancel task</button>
+          <div className="acts tr-acts" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="btn btn-glass btn-xs" onClick={() => moveTo(todayKey())} title="Move to today"><ArrowRight size={12} />Today</button>
+            <button type="button" className="btn btn-glass btn-xs" onClick={() => moveTo(addDays(todayKey(), 1))} title="Postpone to tomorrow"><CalendarClock size={12} />Tomorrow</button>
+            <button type="button" className="btn btn-ghost btn-xs icon-only" onClick={() => openTask(task)} aria-label="Reschedule" title="Reschedule"><CalendarDays size={13} /></button>
+            <button type="button" className="btn btn-ghost btn-xs icon-only" aria-label="Cancel task" title="Cancel task" onClick={async () => { try { await save.mutateAsync({ id: task.id, title: task.title, status: 'cancelled' }); toast.ok('Task cancelled'); } catch (x) { toast.fail(x); } }}><X size={13} /></button>
           </div>
         )}
       </div>

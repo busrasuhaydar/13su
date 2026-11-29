@@ -107,11 +107,13 @@ void main() {
     glass += mix(vec3(0.35, 1.0, 0.95), vec3(1.0, 0.5, 0.8), 0.5 + 0.5 * sin(ang0(p, c) * 2.0 + uTime * 0.35)) * exp(-pow((e - B * 0.55) / (B * 0.35 + 0.5), 2.0)) * 0.07 * O.z;
     // geniş yüzey parlaması (ışığa göre)
     float sheen = pow(max(0.0, 1.0 - length(p - uLight) / max(R.z, R.w) * 0.9), 2.0);
-    glass += vec3(1.0, 0.97, 1.0) * sheen * 0.08 * O.z;
+    glass += vec3(1.0, 0.97, 1.0) * sheen * 0.025 * O.z;
     // iç kostik çizgisi (kenar profili bittiği yerde) ve keskin dış kenar
     glass += vec3(1.0, 0.96, 1.0) * exp(-pow((e - B) / 1.1, 2.0)) * 0.22 * O.z;
     float side = dot(g, L2);
-    glass = mix(glass, side > 0.0 ? vec3(1.0) : glass * vec3(0.72, 0.55, 0.70), exp(-pow(e / 0.9, 2.0)) * (0.55 + 0.35 * abs(side)));
+    glass = mix(glass, side > 0.0 ? vec3(1.0) : glass * 1.03 + vec3(0.05, 0.04, 0.06), exp(-pow(e / 0.9, 2.0)) * (0.55 + 0.35 * abs(side)));
+    // bright chrome rim (no dark outline on any side)
+    glass = mix(glass, max(glass, vec3(0.93, 0.92, 0.97)), exp(-pow(e / 3.2, 2.0)) * 0.85);
     // kenar boyunca gezinen pırıltılar
     float ang = atan(p.y - c.y, p.x - c.x);
     float glint = pow(max(0.0, sin(ang * 3.0 - uTime * 0.45 + float(i))), 60.0) * exp(-e / 3.0);

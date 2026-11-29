@@ -2,7 +2,7 @@
 // Tüm ayarlar profiles.ui_prefs'te (boxes, renames, hidden_ui) ve hesapla eşitlenir. Mobilde (≤760px) boyut/taşıma uygulanmaz (çakışma olmasın), ad ve gizleme geçerlidir.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Eye, EyeOff, LayoutGrid, Move, Pencil, RotateCcw, Rows3, Space } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, Minimize2, Move, Pencil, RotateCcw, Rows3, Space } from 'lucide-react';
 import { sourceText } from './i18n';
 import { useProfile } from './data';
 import { usePrefsWriter, type UiPrefs } from './ui';
@@ -55,7 +55,8 @@ function applyText(node: Text, renames: Record<string, string>) {
 export function listBoxes(): { el: HTMLElement; key: string; alt: string }[] {
   const seen = new Map<string, number>();
   const out: { el: HTMLElement; key: string; alt: string }[] = [];
-  document.querySelectorAll<HTMLElement>('.main .glass.panel, .main .hero, .main .cv-item').forEach((el, i) => {
+  // '.glass[data-fx-key]' = record cards that opted in as layout boxes (project cards: move & resize like Home)
+  document.querySelectorAll<HTMLElement>('.main .glass.panel, .main .hero, .main .cv-item, .main .glass[data-fx-key]').forEach((el, i) => {
     if (el.closest('.cb-clone')) return;
     if (el.dataset.fxKey) { out.push({ el, key: el.dataset.fxKey, alt: el.dataset.fxKey }); return; }
     // records (idea/project/opportunity cards) are data, not layout boxes
@@ -163,6 +164,27 @@ export function tidyFree(m: FreeMap, gap: number, W: number): FreeMap {
     placed.push(o);
   }
   return toMap(ps, W);
+}
+/** Natural height of a box's content (what it needs without empty space), measured from its children. */
+function contentHeight(el: HTMLElement): number {
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  let bottom = r.top;
+  for (const c of Array.from(el.children) as HTMLElement[]) {
+    if (c.classList.contains('fx-ui') || c.classList.contains('ed-chrome') || getComputedStyle(c).position === 'absolute') continue;
+    bottom = Math.max(bottom, c.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(c).marginBottom) || 0));
+  }
+  return Math.ceil(bottom - r.top + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0) + el.scrollTop);
+}
+/** "Fit to content": every box shrinks to the height its content needs (never cut), then everything slides up. */
+export function fitFree(m: FreeMap, gap: number, W: number): FreeMap {
+  const next: FreeMap = { ...m };
+  for (const b of listBoxes()) {
+    const k = next[b.key] ? b.key : next[b.alt] ? b.alt : null;
+    if (!k) continue;
+    const need = contentHeight(b.el);
+    if (need > 0) next[k] = { ...next[k], h: Math.max(MIN_H, need) };
+  }
+  return tidyFree(next, gap, W);
 }
 function geom(main: HTMLElement) {
   const cs = getComputedStyle(main), r = main.getBoundingClientRect();
@@ -519,6 +541,7 @@ export function FreeControls() {
     <div className="fx-ctrl" role="group" aria-label="Free placement">
       <span className="fx-ctrl-t"><Move size={14} /> {free ? 'Free placement on this screen' : 'Drag any box by its move handle to place it freely'}</span>
       <label className="fx-gap"><Space size={14} /> Spacing <input type="range" min={0} max={56} step={4} value={gap} onChange={(e) => setGap(Number(e.target.value))} aria-label="Minimum space between boxes" /> <b>{gap}px</b></label>
+      {free && <button type="button" className="btn btn-glass btn-sm" onClick={() => act.setFree(fitFree(free, gap, W()))} title="Shrink every box to its content and close the gaps"><Minimize2 size={13} />Fit to content</button>}
       {free && <button type="button" className="btn btn-glass btn-sm" onClick={() => act.setFree(tidyFree(free, gap, W()))}><Rows3 size={13} />Tidy up</button>}
       {free && <button type="button" className="btn btn-ghost btn-sm" onClick={() => act.setFree(null)}><LayoutGrid size={13} />Automatic layout</button>}
     </div>

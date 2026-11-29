@@ -2112,5 +2112,13 @@ export const TR: Record<string, string> = {
 "Start a project": "Bir proje başlat",
 "Exhibitions, collections, ideas": "Sergiler, koleksiyonlar, fikirler",
 "Add your first artwork": "İlk eserini ekle",
-"NFT collections": "NFT koleksiyonları"
+"NFT collections": "NFT koleksiyonları",
+"Plan": "Plan",
+"Notebook tabs": "Defter sekmeleri",
+"Fit to content": "İçeriğe sığdır",
+"Shrink every box to its content and close the gaps": "Her kutuyu içeriğine göre küçült ve boşlukları kapat",
+"Colour key": "Renk açıklaması",
+"Free day": "Boş gün",
+"Add a task for today… (Enter)": "Bugüne görev ekle… (Enter)",
+"Add a task": "Görev ekle"
 };

@@ -16,6 +16,8 @@ export const queryClient = new QueryClient({ defaultOptions: {
   queries: { staleTime: 30_000, refetchOnWindowFocus: true, retry: 1, networkMode: 'offlineFirst', gcTime: 7 * 24 * 3600_000 },
   mutations: { networkMode: 'always' },
 } });
+// development only: lets layout previews swap cached data in the browser without saving anything
+if (import.meta.env.DEV) (window as unknown as { __qc: QueryClient }).__qc = queryClient;
 
 async function run<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
   const { data, error } = await p;

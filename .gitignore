@@ -5,3 +5,7 @@ dist
 .claude/settings.local.json
 
 .claude/
+
+# native build output
+ios/build/
+ios/App/App/public/

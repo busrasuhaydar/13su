@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check, CalendarPlus, ChevronLeft, ChevronRight, EyeOff, Lightbulb, ListPlus, Plus, Search, Sparkles, Trash2, UserRound, BookHeart, FolderHeart } from 'lucide-react';
 import { useWeather } from '../components/Shell';
 import { useEditors } from '../components/Editors';
+import { useMasonry } from '../lib/masonry';
 import { TaskRow } from '../components/TaskRow';
 import { Empty, useToast } from '../components/ui';
 import { ensureJournalDay, useCalendarRange, useCompleteTask, useHolidays, useIdeas, useJournal, useOverdue, useProfile, useProgress, useProjects, useSaveTask, useTasks, usePostsRange } from '../lib/data';
@@ -42,6 +43,8 @@ const HOME_CARDS: [string, string, Size][] = [
 ];
 
 export default function Home() {
+  const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
+  useMasonry(gridEl);
   const today = todayKey();
   const now = useMinute();
   const nowMin = minutesOf(now);
@@ -215,7 +218,7 @@ export default function Home() {
   return (
     <>
       <PresetBar editing={edit.on} />
-      <section className="glass hero cr-hero" data-glass="window">
+      <section className="glass hero cr-hero">
         <div className="hero-main">
           <div className="hero-top"><h1 className="cr-date">{formatLong(today)}</h1>
           <div className="hero-chips">
@@ -246,7 +249,7 @@ export default function Home() {
 
       <Welcome />
       <Sortable ids={lay.items.map((i) => i.id)} onMove={lay.move} disabled={!edit.on}>
-        <div className="home-grid hg">
+        <div ref={setGridEl} className="home-grid hg">
           {lay.items.map((it) => {
             const c = custom.find((x) => x.id === it.id);
             return (

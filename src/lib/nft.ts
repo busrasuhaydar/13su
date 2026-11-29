@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { useAllPages, useProfile, useProjects } from './data';
 import { usePrefsWriter } from './ui';
+import { assetBase } from './platform';
 import type { Project } from './types';
 
 export interface Nft { c: string; contract: string; tokenId: string; name: string; description: string; thumb: string | null; original: string | null; video: string | null; file: string | null; opensea: string; superrare: string | null;
@@ -28,7 +29,7 @@ export function useNfts() {
     if (!on) return { collections: [], items: [] };
     const d: NftData = await (await fetch(`${import.meta.env.BASE_URL}collections.json`, { cache: 'no-cache' })).json();
     // use the copies stored in this site first (fast everywhere, kept on the device); remote URLs stay as fallback
-    const base = import.meta.env.BASE_URL;
+    const base = assetBase; // native app: images come from the website, not the app bundle
     d.items.forEach((i) => { i.thumbRemote = i.thumb; if (i.lt) i.thumb = base + i.lt; if (i.lf) i.full = base + i.lf; });
     const n = new Map<string, number>(); d.items.forEach((i) => n.set(i.c, (n.get(i.c) ?? 0) + 1));
     d.collections.sort((a, b) => (n.get(b.slug) ?? 0) - (n.get(a.slug) ?? 0));

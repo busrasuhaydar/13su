@@ -5,7 +5,8 @@ import { LayoutTemplate } from 'lucide-react';
 import { TemplatePicker } from '../components/TemplateUI';
 import { eventDraft } from '../lib/templates';
 import { CAL, calShows } from '../lib/defs';
-import { CalendarCheck, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { CalendarCheck, ChevronLeft, ChevronRight, Info, Plus } from 'lucide-react';
+import { useNarrow } from '../lib/useNarrow';
 import { PageHead } from '../components/Shell';
 import { useEditors } from '../components/Editors';
 import { TimeGrid, movedTimes, type GridItem } from '../components/TimeGrid';
@@ -65,6 +66,16 @@ function CalendarInner({ view, d }: { view: string; d: DayKey }) {
   );
 }
 
+/** Colour key: shown in full on a computer, folded behind a small button on a phone. */
+function LegendBox() {
+  return (
+    <>
+      <div className="legend-inline"><Legend /></div>
+      <details className="legend-fold"><summary><Info size={13} />Colour key</summary><Legend /></details>
+    </>
+  );
+}
+
 function Legend() {
   return (
     <div className="legend">
@@ -94,7 +105,7 @@ function YearView({ year }: { year: number }) {
   }
   return (
     <section className="glass panel">
-      <div className="panel-head"><Legend /><span className="small muted">{year} {year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? '· leap year, 366 days' : '· 365 days'}</span></div>
+      <div className="panel-head"><LegendBox /><span className="small muted">{year} {year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? '· leap year, 366 days' : '· 365 days'}</span></div>
       <div className="year-grid">
         {MONTHS.map((name, m) => (
           <div key={m} className={`mini-month${today.startsWith(`${year}-${String(m + 1).padStart(2, '0')}`) ? ' current' : ''}`}>
@@ -173,7 +184,7 @@ function MonthView({ d }: { d: DayKey }) {
   const today = todayKey();
   return (
     <section className="glass panel">
-      <div className="panel-head"><Legend /></div>
+      <div className="panel-head"><LegendBox /></div>
       <div className="month-grid">
         {weekHead(WEEKDAYS_SHORT).map((w, i) => <div key={i} className="wd">{w}</div>)}
         {cells.map((_, i) => {
@@ -230,6 +241,26 @@ function WeekView({ d }: { d: DayKey }) {
     ...(data.data?.extras ?? []).filter((x) => x.day === k && calShows(x.kind === 'ext' ? 'ext' : 'extra')).map((x) => ({ label: x.label, cls: x.kind === 'ext' ? 'ext' : `extra ${x.kind}`, onClick: x.href ? () => { window.location.assign(`${import.meta.env.BASE_URL}${x.href}`); } : (() => {}) })),
     ...(data.data?.posts ?? []).filter((p) => p.scheduled_at && dayKeyOf(p.scheduled_at) === k).map((p) => ({ label: `${hhmm(minutesOf(p.scheduled_at!))} ✦ ${p.title}`, cls: `post${p.status === 'published' ? ' done' : ''}`, onClick: () => openPost(p) })),
   ]]));
+  const narrow = useNarrow();
+  const today = todayKey();
+  // phone: the week as a list of day cards (a 7-column hour grid is unreadable on a narrow screen)
+  if (narrow) return (
+    <section className="glass panel week-list">
+      {days.map((k) => {
+        const pills = pillsFor(k, data.data, hol.byDay.get(k) ?? [], openTask, openEvent, openPost);
+        return (
+          <div key={k} className={`wl-day${k === today ? ' today' : ''}${k < today ? ' past' : ''}`}>
+            <Link to={`/day/${k}`} className="wl-head"><b>{parseKey(k).d}</b><span>{WEEKDAYS_SHORT[weekdayOf(k)]}</span></Link>
+            <div className="wl-items">
+              {pills.length === 0 && <span className="small muted">Free day</span>}
+              {pills.map((p) => <button type="button" key={p.id} className={`pill ${p.cls}`} title={p.label} onClick={p.onClick}>{p.label}</button>)}
+            </div>
+            <button type="button" className="wl-add" aria-label={`Add a task on ${formatShort(k)}`} title="Add a task" onClick={() => openTask({ due_date: k })}><Plus size={15} /></button>
+          </div>
+        );
+      })}
+    </section>
+  );
   return (
     <section className="glass panel">
       <TimeGrid days={days} items={gridItems(data.data)} allDay={allDay} holidays={hol.byDay} onMove={onMove}

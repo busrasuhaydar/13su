@@ -52,14 +52,14 @@ const Butterfly = ({ k }: { k: number }) => (
   <svg className={`cr-bfly b${k}`} viewBox="0 0 80 60" aria-hidden="true">
     <g className="w l"><path d="M40 30 C26 0 0 4 5 26 C8 41 25 40 40 30Z M40 32 C28 52 12 58 21 44 C27 37 34 35 40 32Z" fill="url(#cr-wing)" stroke="#fff" strokeWidth="1.1" /><path d="M14 18 C20 22 28 26 36 29" stroke="#fff" strokeWidth=".8" opacity=".8" fill="none" /></g>
     <g className="w r"><path d="M40 30 C54 0 80 4 75 26 C72 41 55 40 40 30Z M40 32 C52 52 68 58 59 44 C53 37 46 35 40 32Z" fill="url(#cr-wing)" stroke="#fff" strokeWidth="1.1" /><path d="M66 18 C60 22 52 26 44 29" stroke="#fff" strokeWidth=".8" opacity=".8" fill="none" /></g>
-    <rect x="38.5" y="21" width="3" height="23" rx="1.5" fill="#B05A9E" />
+    <rect x="38.5" y="21" width="3" height="23" rx="1.5" fill="#FFE6F4" opacity=".9" />
   </svg>
 );
 
 const rnd = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
 
-const SPARKS = Array.from({ length: 14 }, (_, i) => ({ x: Math.round(rnd(i, 1) * 96) + 2, y: Math.round(rnd(i, 2) * 92) + 2, s: 8 + Math.round(rnd(i, 3) * 12), d: (rnd(i, 4) * 4).toFixed(1), t: (2.6 + rnd(i, 5) * 3).toFixed(1) }));
-const PETALS = Array.from({ length: 7 }, (_, i) => ({ x: Math.round(rnd(i, 7) * 100), d: (rnd(i, 8) * 14).toFixed(1), t: (16 + rnd(i, 9) * 10).toFixed(1), s: 9 + Math.round(rnd(i, 10) * 9), r: Math.round(rnd(i, 11) * 360), w: Math.round(30 + rnd(i, 12) * 70) }));
+const SPARKS = Array.from({ length: 7 }, (_, i) => ({ x: Math.round(rnd(i, 1) * 96) + 2, y: Math.round(rnd(i, 2) * 92) + 2, s: 8 + Math.round(rnd(i, 3) * 12), d: (rnd(i, 4) * 4).toFixed(1), t: (2.6 + rnd(i, 5) * 3).toFixed(1) }));
+const PETALS = Array.from({ length: 4 }, (_, i) => ({ x: Math.round(rnd(i, 7) * 100), d: (rnd(i, 8) * 14).toFixed(1), t: (16 + rnd(i, 9) * 10).toFixed(1), s: 9 + Math.round(rnd(i, 10) * 9), r: Math.round(rnd(i, 11) * 360), w: Math.round(30 + rnd(i, 12) * 70) }));
 
 /** Kitabın üstünde duran, tıklanmayan süs katmanı. */
 export function Decor() {

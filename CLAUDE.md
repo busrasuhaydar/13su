@@ -1,9 +1,17 @@
 # Su's Magical Journal · Crystal Journal Pro (English)
 
-English-only copy of the Turkish crystal journal (`~/Desktop/Su Kristal Defter`). Same stack (React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`), same crystal/WebGL theme in `src/crystal/`. Dev port **5176** (launch config `notion-plus`). Folder `~/Desktop/su magical journal2` (continues from `~/Desktop/su magical journal1`).
+English-only copy of the Turkish crystal journal (`~/Desktop/Su Kristal Defter`). Same stack (React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`), same crystal/WebGL theme in `src/crystal/`. Dev port **5176** (launch config `notion-plus`). Folder `~/Desktop/3su.journal` (continues from `~/Desktop/su magical journal2`).
+
+## ⚠️ Token economy (MANDATORY — read first)
+- Spend as few tokens as possible. Every tool call, screenshot and paragraph must earn its place.
+- Do NOT re-read files you already have; grep for the exact lines you need. Never dump whole files or long logs.
+- Make edits in ONE batched script per round, not many small calls. Type-check once at the end of a round.
+- Screenshots only to verify a visible result, at scale 0.5–0.6; never several of the same screen.
+- Do not explore or investigate beyond what the request needs. Do not narrate options you won't take.
+- Replies to the user: short and in Turkish; list what changed and what is unverified — nothing else.
 
 ## Repos & deploy
-- Current public app: repo `busrasuhaydar/su-magical-journal3` (remote `journal3`, local `main` tracks it). Live: https://busrasuhaydar.github.io/su-magical-journal3/. Older: `su-magical-journal2` (remote `origin`). The older repos su-magical-journal-studio / -pro belong to the previous folder.
+- Current public app: repo `busrasuhaydar/3su.journal` (remote `origin`, local `main` tracks it). Live: https://busrasuhaydar.github.io/3su.journal/. Previous: `su-magical-journal3` (remote `journal3`). Older: `su-magical-journal2` (remote `journal2`). The older repos su-magical-journal-studio / -pro belong to the previous folder.
 - GitHub Pages: `https://busrasuhaydar.github.io/<repo>/`, workflow `deploy.yml`; Vite base comes from the repo name. `.env` is committed and holds only the Supabase URL + anon key (never add secrets).
 - This Mac has two `gh` accounts; run `gh auth switch -u busrasuhaydar` before pushing. After a push check `gh run list`; if no run started, `gh workflow run deploy.yml`.
 
@@ -70,7 +78,6 @@ English-only copy of the Turkish crystal journal (`~/Desktop/Su Kristal Defter`)
 - NFT images are stored in this site: `public/nft/full/` (full resolution; files above 4K capped at 3840 px) and `public/nft/thumb/` (480 px), paths in `collections.json` (`lf`, `lt`), made by `scripts/fetch_nft_images.py` (re-run to add new artworks). `useNfts` swaps them in (`thumb`, `full`); the remote originals stay for Save original / share. The service worker keeps every viewed image on the device (cache-first `su-img-v1`, also storage images keyed without their token).
 
 ## Page turn, zoom, free layout v2, undo
-- Page turn (`src/crystal/pageTurn.ts`): flat travelling paper curl (forward = right→left, back = left→right), one clone, 2D transform/opacity only (a segmented 3D leaf was rejected as ugly).
 - Edit mode is calm: no animations/blur (`html.editing` rules at the end of crystal.css), WebGL frozen and redrawn only when a slab moves. Do not re-add page entrance animations on `.main > *`.
 - Zoom never changes the look: no `html.zm` / CSS-glass fallback; the WebGL scene is not resized while pinch-zoomed.
 - Free layout: stable box keys (`hero`, `ed:<id>`; old heading keys still read), resize from every edge/corner, auto-scroll while dragging, Alt = no snapping. The edit overlay lives inside `.free-wrap` (scrolls with the page).
@@ -90,3 +97,19 @@ English-only copy of the Turkish crystal journal (`~/Desktop/Su Kristal Defter`)
 - One device, many accounts: `useSession` wipes the local cache (React Query, IndexedDB, `su:` prefs) when a different account signs in or on sign-out (`clearLocalData`).
 - Crash protection: `ErrorBoundary` around the app and around each screen (keyed by path).
 - The built-in NFT collections are the original artist's: `useNftEnabled()` = account already has `koleksiyon-` projects or `ui_prefs.nft_builtin`; new accounts get none (menu item hidden, Home window shows an empty art invite). New users see a Welcome card on Home until `ui_prefs.welcomed`.
+
+## Native app & phone notebook (Nov 2026, not yet published)
+- Capacitor iOS shell: `capacitor.config.ts` (appId `app.surreal.journal`, name SU'rreal), project in `ios/` (Swift Package Manager, no CocoaPods). Build: `npm run ios:sync` (vite build + cap sync, drops `public/nft` from the bundle) then xcodebuild for the simulator (`-derivedDataPath ios/build`). `src/lib/platform.ts`: `isNative`, `WEB_URL` (NFT images and email links point to the website inside the app).
+- Phone notebook (≤760px): chrome spine rings on the left (`NotebookRings` = the same Ring image as the computer spine), crystal index tabs on the right down to the bottom (`IndexTabs`, src/crystal/Notebook.tsx), chrome-framed profile photo in the top bar (`.cr-medal-top`, replaces the text title), page number, Contents sheet with leaders. The user rejected an eyelet strip — keep the chrome rings.
+- Phone pages: Tasks always the classic list (no database table) + `QuickAdd` (src/components/QuickAdd.tsx); Calendar week = day cards, colour key folded (`LegendBox`); `useNarrow()` in src/lib/useNarrow.ts.
+- Compact rules: saved box heights (`.fx-h`) are only a max-height; Home grid packs as masonry (`useMasonry`, src/lib/masonry.ts, 2px rows, `--m-span`); edit mode "Fit to content" (`fitFree`) shrinks free-layout boxes. Desktop artwork window keeps its size; quote under it is a small crystal card.
+- Menu: group names are plain labels (no arrows, nothing folds; hidden in the tablet icon rail). Profile medal: 2px chrome frame, fits the rail.
+- Glass: page/left frost 1.4, milk ≈0.3 (background must stay visible under the crystal); off-screen slabs are skipped (they drew stray lines). Speed: DPR cap 1.25 touch / 1.5 desktop, no idle light drift, fewer petals/sparks.
+- Project cards (`data-fx-key=pj:<id>`) take part in free placement like Home boxes.
+
+## Crystal look v5 (Nov 30 2026)
+- No `backdrop-filter` anywhere inside `.main` / top bar (it made glass go opaque and buttons vanish when zoomed). Crystal = CSS only: glossy top band, thick white bevel, fine dark outline, pink/cyan side refraction (`crystal slab boxes` block at the end of crystal.css). Headings stay plain dark plum (the user rejected chrome title plates and chrome gradient text).
+- WebGL: page/left frost 0.55, milk 0.17; shadow-side edges are no longer darkened (they drew dark lines); bright chrome rim on every slab. The light no longer follows the mouse (it painted a milky glow over the top-bar buttons). Hero has no `data-glass` (CSS glass). `MAX_SLABS` stays 8 (22 froze the page).
+- Coloured primary buttons = animated rainbow chrome; glass buttons = clear crystal. Frames have a sweeping rim light (`--sweep` @property, off in edit mode).
+- Compact: Home boxes max 360px desktop / 300px phone (content scrolls inside, not in edit mode or with a saved height); phone hero = text + small arch art; `.main` has 30vh bottom space. Masonry measures all children (edit tool row caused overlaps).
+- Body `caret-color: transparent` (inputs/editors keep a caret) and `cursor: default` on empty glass.

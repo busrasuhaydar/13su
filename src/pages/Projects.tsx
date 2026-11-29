@@ -60,7 +60,7 @@ export default function ProjectsPage() {
           const ca = art(p);
           const item = lay.items.find((i) => i.id === p.id);
           const card = (
-            <div className="glass proj-card pcard" onClick={() => !editOn && nav(`/projects/${p.slug}`)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && !editOn && nav(`/projects/${p.slug}`)}>
+            <div className="glass proj-card pcard" data-fx-key={`pj:${p.id}`} onClick={() => !editOn && nav(`/projects/${p.slug}`)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && !editOn && nav(`/projects/${p.slug}`)}>
               <div className="pcard-cover" style={{ background: `linear-gradient(120deg, ${p.color}55, #FFE3D3 60%, #DDF5F8)` }}>
                 {coverOf(p) ? <Thumb file={coverOf(p)!} /> : ca ? <img className="pcard-art" src={ca.cover} alt="" loading="lazy" /> : null}
                 {ca ? <img className="pcard-icon pcard-icon-img" src={ca.icon} alt="" loading="lazy" style={{ borderColor: `${p.color}66` }} /> : <span className="pcard-icon" style={{ borderColor: `${p.color}66` }}>{p.icon ?? '✦'}</span>}

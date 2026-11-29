@@ -14,12 +14,13 @@ const focusX = (va: number) => { if (custom) return 0.5; const t = Math.min(Math
 
 type Kind = { r: number; bevel: number; frost: number; milk: number; thick: number; shadow: number; rim: number; irid: number };
 const KINDS: Record<string, Kind> = {
-  cover: { r: 34, bevel: 22, frost: 1.2, milk: 0.10, thick: 26, shadow: 1, rim: 1, irid: 0.8 },
-  page: { r: 24, bevel: 12, frost: 3.2, milk: 0.58, thick: 14, shadow: 0.45, rim: 0.75, irid: 0.5 },
-  left: { r: 24, bevel: 12, frost: 3.0, milk: 0.46, thick: 14, shadow: 0.45, rim: 0.75, irid: 0.6 },
-  spine: { r: 14, bevel: 9, frost: 1.5, milk: 0.2, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
-  dock: { r: 30, bevel: 14, frost: 2.4, milk: 0.42, thick: 18, shadow: 0.9, rim: 1, irid: 0.7 },
-  bar: { r: 22, bevel: 10, frost: 2.6, milk: 0.40, thick: 12, shadow: 0.5, rim: 0.8, irid: 0.6 },
+  cover: { r: 34, bevel: 22, frost: 0.7, milk: 0.06, thick: 26, shadow: 1, rim: 1, irid: 0.8 },
+  page: { r: 24, bevel: 12, frost: 0.55, milk: 0.17, thick: 14, shadow: 0.45, rim: 0.75, irid: 0.5 },
+  left: { r: 24, bevel: 12, frost: 0.55, milk: 0.17, thick: 14, shadow: 0.45, rim: 0.75, irid: 0.6 },
+  spine: { r: 14, bevel: 9, frost: 0.8, milk: 0.3, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
+  dock: { r: 30, bevel: 14, frost: 0.6, milk: 0.12, thick: 18, shadow: 0.9, rim: 1, irid: 0.7 },
+  bar: { r: 22, bevel: 10, frost: 0, milk: 0, thick: 12, shadow: 0, rim: 0.8, irid: 0.6 },
+  box: { r: 22, bevel: 9, frost: 0.45, milk: 0.1, thick: 16, shadow: 0, rim: 0.95, irid: 0.8 },
   window: { r: 28, bevel: 14, frost: 0, milk: 0, thick: 22, shadow: 0, rim: 1, irid: 0.9 },
 };
 
@@ -96,7 +97,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   function resize() {
     if (pinched() && W) return;
     viewW = innerWidth;
-    dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.6 : 2);
+    dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5); // frosted glass looks the same at this density, far less GPU work
     // dokunmatikte adres çubuğu kayarken innerHeight değişir: tuval ve görsel ölçeği en büyük yüksekliğe sabitlenir
     // (tuval yeniden boyutlanmaz, silinmez → zıplama/titreme/glitch olmaz)
     viewH = coarse && innerWidth === lastW ? Math.max(viewH, innerHeight) : innerHeight;
@@ -143,7 +144,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
 
   // ışık: fareyi yumuşakça izler; dokunmatikte yavaşça döner
   const light = { x: innerWidth * 0.25, y: -80, tx: innerWidth * 0.25, ty: -80 };
-  const onMove = (e: PointerEvent) => { lastInput = performance.now(); if (e.pointerType === 'mouse') { light.tx = e.clientX; light.ty = e.clientY - 40; wake(); } };
+  const onMove = () => { lastInput = performance.now(); /* light stays fixed: following the mouse painted a milky glow over the buttons */ };
   addEventListener('pointermove', onMove, { passive: true });
   for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastInput = performance.now(); wake(); }, { passive: true, capture: true });
 
@@ -162,6 +163,8 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
       if (coarse && el.closest('.cb-scroll')) { if (!el.classList.contains('css-glass')) el.classList.add('css-glass'); continue; }
       const b = el.getBoundingClientRect();
       if (b.width < 2 || b.height < 2 || !el.getClientRects().length) continue;
+      // scrolled far off screen: not drawn (an off-screen slab left stray lines on the page)
+      if (b.bottom < -40 || b.top > viewH + 40) continue;
       const css = getComputedStyle(el);
       const rad = parseFloat(css.borderTopLeftRadius) || k.r;
       rects.set([b.left, b.top, b.width, b.height], n * 4);
@@ -196,7 +199,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     if (!loaded) return;
     if (!calm) { shownT = (now - t0) / 1000; light.x += (light.tx - light.x) * 0.12; light.y += (light.ty - light.y) * 0.12; }
     const t = shownT;
-    if (coarse && !still && !calm) { light.tx = innerWidth * (0.5 + 0.35 * Math.sin(t * 0.25)); light.ty = innerHeight * (0.15 + 0.1 * Math.cos(t * 0.31)); }
+    // (no automatic light drift on touch screens: the glass rests when nothing moves → smooth, cool, long battery)
     const g = gl!;
     // cam
     const n = measure();

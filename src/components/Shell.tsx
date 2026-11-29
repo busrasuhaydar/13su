@@ -24,6 +24,7 @@ import { QuickLinks } from './QuickLinks';
 import { SideTree } from './SideTree';
 import { NewTemplateHost } from '../pages/settings/Templates';
 import { ErrorBoundary } from './ErrorBoundary';
+import { IndexTabs, NotebookRings, PageNumber } from '../crystal/Notebook';
 
 function useNow() {
   const [now, setNow] = useState(() => new Date());
@@ -148,11 +149,13 @@ function ShellInner() {
       <Intro />
       <div className="cb-book" data-glass="cover">
         <aside className="cb-left" data-glass="left">
+          <div className="cr-who">
           <Link to="/" className="cr-medal" aria-label="Home">
             <Bow className="cr-medal-bow" />
             {medalAva ? <img className="cr-medal-ava" src={medalAva} alt="" /> : <span className="cr-medal-t">SU'rreal<br />Magical<br />Journal</span>}
           </Link>
           <div className="cr-hello"><b>Hello{profile.data?.display_name ? ` ${profile.data.display_name}` : ''} ♡</b><span>Your dreams are always with you.</span></div>
+          </div>
           <DesktopNav />
           <QuickLinks />
           <SideTree />
@@ -165,7 +168,8 @@ function ShellInner() {
         <div className="cb-spine" data-glass="spine" aria-hidden="true"><i><Ring /></i><i><Ring /></i><i><Ring /></i><i><Ring /></i><i><Ring /></i></div>
         <section className="cb-right" data-glass="page">
           <header className="cb-top">
-            <Link to="/" className="cb-top-brand">SU'rreal Magical Journal</Link>
+            <Link to="/" className="cr-medal cr-medal-top" aria-label="Home">{medalAva ? <img className="cr-medal-ava" src={medalAva} alt="" /> : <span className="cr-medal-t">SU</span>}</Link>
+            <Link to="/" className="cb-top-brand"><span className="brand-full">SU'rreal Magical Journal</span><span className="brand-short">SU'rreal</span></Link>
             <div className="utilbar">
               <OfflineBadge />
               <LangToggle />
@@ -180,10 +184,13 @@ function ShellInner() {
               <FreeControls />
               <main className="main"><ErrorBoundary key={loc.pathname} inline><Suspense fallback={<span className="cr-loading">Opening…</span>}><Outlet /></Suspense></ErrorBoundary><CanvasLayer /></main>
               <BoxOverlay />
+              <PageNumber />
             </div>
           </div>
           <PageCorners />
+          <NotebookRings />
         </section>
+        <IndexTabs />
       </div>
       <Decor />
       <Dock />

@@ -5,6 +5,10 @@ import { Field } from '../components/ui';
 import { Bow, Defs } from '../crystal/Decor';
 import { LangToggle } from '../components/LangToggle';
 import { errText, supabase } from '../lib/supabase';
+import { isNative, WEB_URL } from '../lib/platform';
+
+/** Email links (confirm, reset password) always open the website; inside the native app the page address is capacitor://. */
+const siteUrl = () => (isNative ? WEB_URL : window.location.origin + import.meta.env.BASE_URL);
 
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in');
@@ -20,7 +24,7 @@ export default function Login() {
     e.preventDefault(); setErr(''); setMsg(''); setBusy(true);
     try {
       if (mode === 'forgot') {
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + import.meta.env.BASE_URL + 'reset-password' });
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteUrl() + 'reset-password' });
         if (error) throw error;
         setMsg('If an account exists for this email, a link to choose a new password is on its way. Check your inbox (and spam).');
       } else if (mode === 'in') {
@@ -29,7 +33,7 @@ export default function Login() {
       } else {
         if (password.length < 8) throw new Error('Use at least 8 characters for your password.');
         if (!agree) throw new Error('Please accept the Terms of Use and Privacy Policy to create an account.');
-        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() || undefined }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } });
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() || undefined }, emailRedirectTo: siteUrl() } });
         if (error) throw error;
         if (!data.session) setMsg('Your account was created. Click the verification link sent to your email, then sign in.');
       }
