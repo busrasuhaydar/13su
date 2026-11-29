@@ -150,7 +150,7 @@ function ShellInner() {
         <aside className="cb-left" data-glass="left">
           <Link to="/" className="cr-medal" aria-label="Home">
             <Bow className="cr-medal-bow" />
-            {medalAva ? <img className="cr-medal-ava" src={medalAva} alt="" /> : <span className="cr-medal-t">Su's<br />Magical<br />Journal</span>}
+            {medalAva ? <img className="cr-medal-ava" src={medalAva} alt="" /> : <span className="cr-medal-t">SU'rreal<br />Magical<br />Journal</span>}
           </Link>
           <div className="cr-hello"><b>Hello{profile.data?.display_name ? ` ${profile.data.display_name}` : ''} ♡</b><span>Your dreams are always with you.</span></div>
           <DesktopNav />
@@ -165,7 +165,7 @@ function ShellInner() {
         <div className="cb-spine" data-glass="spine" aria-hidden="true"><i><Ring /></i><i><Ring /></i><i><Ring /></i><i><Ring /></i><i><Ring /></i></div>
         <section className="cb-right" data-glass="page">
           <header className="cb-top">
-            <Link to="/" className="cb-top-brand">Su's Magical Journal</Link>
+            <Link to="/" className="cb-top-brand">SU'rreal Magical Journal</Link>
             <div className="utilbar">
               <OfflineBadge />
               <LangToggle />

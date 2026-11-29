@@ -106,7 +106,7 @@ function paint(c: HTMLCanvasElement, s: Stats, label: string, name: string, year
       ctx.fillStyle = '#5B3E6E'; ctx.font = '600 28px system-ui, sans-serif'; ctx.fillText(`${Math.round((n / total) * 100)}%`, x, y + 160); ctx.fillStyle = '#7A3FD0';
     });
   }
-  ctx.fillStyle = '#C21F78'; ctx.font = 'italic 34px Georgia, serif'; ctx.fillText("Su's Magical Journal · Dream, Plan, Create ♡", W / 2, H - 90);
+  ctx.fillStyle = '#C21F78'; ctx.font = 'italic 34px Georgia, serif'; ctx.fillText("SU'rreal Magical Journal · Dream, Plan, Create ♡", W / 2, H - 90);
 }
 
 export default function SummaryPage() {

@@ -118,7 +118,7 @@ export default function InboxPage() {
           <textarea id="inbox-note" className="textarea" rows={2} value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) add(); }} placeholder="Jot something down, sort it later… (a link works too)" />
           <button type="button" className="btn btn-primary btn-sm" onClick={add} disabled={!note.trim()}><Plus size={14} />Add</button>
         </div>
-        <p className="small muted" style={{ marginBottom: 0 }}>On your phone, use <b>Share → Su's Journal</b> (after installing the app to the home screen) to send text, links and photos here.</p>
+        <p className="small muted" style={{ marginBottom: 0 }}>On your phone, use <b>Share → SU'rreal</b> (after installing the app to the home screen) to send text, links and photos here.</p>
       </section>
       {inbox.isLoading && <p className="muted">Loading…</p>}
       {inbox.data?.length === 0 && <section className="glass panel"><Empty title="All sorted ✦">Nothing waiting in the inbox.</Empty></section>}

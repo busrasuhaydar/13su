@@ -56,7 +56,7 @@ export default function PagePrint() {
           const cols = [...new Set(seg.map((b) => b.content.col ?? 0))].sort((a, b) => a - b);
           return <div key={seg[0].id} className="pp-cols" style={{ gridTemplateColumns: `repeat(${cols.length}, 1fr)` }}>{cols.map((c) => <div key={c}>{seg.filter((b) => (b.content.col ?? 0) === c).map(one)}</div>)}</div>;
         })}
-        <footer className="pp-foot">Su's Magical Journal ✦</footer>
+        <footer className="pp-foot">SU'rreal Magical Journal ✦</footer>
       </article>
     </PrintFrame>
   );

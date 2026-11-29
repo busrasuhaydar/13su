@@ -38,7 +38,7 @@ export function CertificatePage() {
     <PrintFrame back={`/artworks/${a.id}`}>
       <article className="sheet cert">
         <div className="cert-frame">
-          <p className="cert-kicker">Su's Magical Journal · Studio</p>
+          <p className="cert-kicker">SU'rreal Magical Journal · Studio</p>
           <h1 className="cert-title">Certificate of Authenticity</h1>
           <div className="cert-body">
             <div className="cert-img"><ArtImage a={a} fit="contain" /></div>

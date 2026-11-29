@@ -36,7 +36,7 @@ export default function SettingsPage() {
     setExporting(true);
     try {
       const tables = ['profiles', 'projects', 'contacts', 'tasks', 'events', 'reminders', 'files', 'file_links', 'journal_days', 'journal_blocks'];
-      const out: Record<string, unknown> = { app: "Su's Magical Journal", exported_at: new Date().toISOString(), version: 1 };
+      const out: Record<string, unknown> = { app: "SU'rreal Magical Journal", exported_at: new Date().toISOString(), version: 1 };
       for (const t of tables) {
         const { data, error } = await supabase.from(t).select('*').limit(10000);
         if (error) throw error;

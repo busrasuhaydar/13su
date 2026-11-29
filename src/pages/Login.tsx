@@ -43,7 +43,7 @@ export default function Login() {
       <Defs />
       <Bow className="cr-login-bow" />
       <form className="glass box" data-glass="page" onSubmit={submit}>
-        <span className="script">Su's Magical Journal</span>
+        <span className="script">SU'rreal Magical Journal</span>
         <p className="muted" style={{ textAlign: 'center', margin: '0 0 6px' }}>{mode === 'in' ? 'Sign in to your journal' : mode === 'up' ? 'Create a new account' : 'Reset your password'}</p>
         {mode === 'up' && <Field label="Your name"><input id="l-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="Su" /></Field>}
         <Field label="Email"><input id="l-email" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>

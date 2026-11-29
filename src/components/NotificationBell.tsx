@@ -20,7 +20,7 @@ export function NotificationBell() {
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
   }, [open]);
-  useEffect(() => { document.title = unread ? `(${unread}) Su's Magical Journal` : "Su's Magical Journal"; }, [unread]);
+  useEffect(() => { document.title = unread ? `(${unread}) SU'rreal Magical Journal` : "SU'rreal Magical Journal"; }, [unread]);
   async function markAll() {
     const ids = list.filter((n) => !n.read_at).map((n) => n.id);
     if (!ids.length) return;

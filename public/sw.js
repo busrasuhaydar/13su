@@ -2,7 +2,7 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (event) => {
-  let d = { title: "Su's Magical Journal", body: '', url: '/' };
+  let d = { title: "SU'rreal Magical Journal", body: '', url: '/' };
   try { d = { ...d, ...event.data.json() }; } catch { /* düz metin */ }
   event.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url }, tag: d.url }));
 });

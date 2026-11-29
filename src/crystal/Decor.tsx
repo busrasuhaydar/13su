@@ -109,7 +109,7 @@ export function Intro() {
       <div className="cr-intro-cover" ref={cover}>
         <div className="cr-intro-frame">
           <Bow className="cr-intro-bow" />
-          <span className="cr-intro-title">Su's<br />Magical<br />Journal</span>
+          <span className="cr-intro-title">SU'rreal<br />Magical<br />Journal</span>
           <span className="cr-intro-sub">Dream · Plan · Create</span>
           <i className="cr-intro-s s1">✦</i><i className="cr-intro-s s2">✦</i><i className="cr-intro-s s3">✦</i>
         </div>

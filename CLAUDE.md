@@ -84,6 +84,7 @@ English-only copy of the Turkish crystal journal (`~/Desktop/Su Kristal Defter`)
 - Collection projects get a random artwork cover + round icon (`useCollectionArt` in `src/lib/nft.ts`, seed in `ui_prefs.cover_seed`). Profile photo history: `ui_prefs.avatar_history` + `avatar-*` files.
 
 ## Public app (everyone has their own profile)
+- Public name: **SU'rreal Magical Journal** (short name / home screen: "SU'rreal"). Only the Google Drive backup folder keeps the old name (set by the deployed `backup` function).
 - Public routes without sign-in: `/privacy`, `/terms` (`src/pages/Legal.tsx`, EN+TR, [BRACKETS] = owner must fill in). Password reset: Login → Forgot password → email → `/reset-password` (`ResetPassword.tsx`). Sign-up needs 8+ chars and accepting the terms.
 - Delete my account: Settings → Account (`settings/Account.tsx`) → edge function `delete-account` (deployed, verify_jwt on): wipes `files/<uid>`, `backups/<uid>`, user secrets, then the auth user (all tables cascade).
 - One device, many accounts: `useSession` wipes the local cache (React Query, IndexedDB, `su:` prefs) when a different account signs in or on sign-out (`clearLocalData`).
