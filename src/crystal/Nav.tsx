@@ -1,6 +1,6 @@
 // Gezinme: masaüstü sol sayfa, mobil kristal dok, "Journal" içindekiler sayfası ve "New" oluşturma sayfası.
 // Dok sabitlemeleri ve son açılanlar cihazda tutulur (su:dock, su:recent). Dokta yukarı kaydırma içindekileri açar.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -85,6 +85,22 @@ export function useNavLayout() {
   return { lay, pins, groups, togglePin, addGroup, delGroup, collapse };
 }
 
+// Same palette as the nth-child rules in crystal.css (first 13, then the 8-step cycle).
+const JEWELS: [string, string, string][] = [
+  ['#FFB0D9', '#FF2E9A', '#A60056'], ['#8AFFF5', '#00C9B8', '#006F65'], ['#FFC69E', '#FF6A00', '#8C3A00'], ['#D3B5FF', '#8B3DFF', '#4600AE'],
+  ['#D8FF8F', '#8CD600', '#4D7600'], ['#AAC7FF', '#1F6BFF', '#00359D'], ['#FFE49E', '#FFB800', '#8C6500'], ['#EBA6F2', '#C21FD1', '#6B1173'],
+  ['#91F6C2', '#0FB760', '#086535'], ['#98E0FF', '#00A8F0', '#005C84'], ['#AEA9C6', '#3A3550', '#201D2C'], ['#BBB5EF', '#4B3BD6', '#241A7C'],
+  ['#D4D7E2', '#8E95B3', '#474E6A'],
+];
+const CYCLE: [string, string, string][] = [
+  ['#C8FFF9', '#22CFC6', '#077A82'], ['#FBE0FF', '#DA70D6', '#8E2A94'], ['#EBDDFF', '#9C72F0', '#5B2FC2'], ['#FFC9E6', '#FF3EA5', '#B8006F'],
+  ['#D6ECFF', '#4FA3FF', '#1C5FC9'], ['#FFF2C2', '#F2B52E', '#B57A08'], ['#D8FFE6', '#3FD98A', '#138A50'], ['#FFD6F5', '#F04FD0', '#9C1487'],
+];
+function navJewel(n: number): CSSProperties {
+  const [g1, g2, g3] = n <= JEWELS.length ? JEWELS[n - 1] : CYCLE[(n - 1) % 8];
+  return { '--g1': g1, '--g2': g2, '--g3': g3, '--gl': `${g2}A6` } as CSSProperties;
+}
+
 /** Masaüstü sol menü (düzenleme modunda sürükle, gizle, yeniden adlandır, grup, sabitle). */
 export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
   const loc = useLocation();
@@ -97,12 +113,17 @@ export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
   const collapsed = new Set(lay.layout.collapsed ?? []);
   let cur: string | null = null;
   const rows = lay.items.filter((it) => !(hideHome && it.id === '/' && !lay.layout.order?.includes('/') && !on)).map((it) => { if (gIds.has(it.id)) { cur = it.id; return { it, g: null as string | null }; } return { it, g: cur }; });
+  // Jewel colour = the item's position in the normal (not editing) menu, so edit mode keeps the same colours.
+  const posOf = new Map<string, number>();
+  let pos = 0;
+  rows.forEach(({ it, g }) => { if (!(it.hidden || (g && collapsed.has(g)))) posOf.set(it.id, ++pos); });
+  rows.forEach(({ it }) => { if (!posOf.has(it.id)) posOf.set(it.id, ++pos); });
   const body = (it: LayoutItem) => {
     const n = navBy.get(it.id), p = pinBy.get(it.id);
     const to = n?.to ?? p?.href ?? '/';
     const act = n ? isActive(loc.pathname, n) : loc.pathname === p?.href;
     return (
-      <Link key={it.id} to={to} className={act ? 'active' : ''} aria-current={act ? 'page' : undefined} title={it.name} onClick={(e) => on && e.preventDefault()}>
+      <Link key={it.id} to={to} className={act ? 'active' : ''} style={navJewel(posOf.get(it.id) ?? 1)} aria-current={act ? 'page' : undefined} title={it.name} onClick={(e) => on && e.preventDefault()}>
         {p && !it.iconName ? <span className="nav-emoji" aria-hidden="true">{p.icon ?? '★'}</span> : it.Icon && <it.Icon size={18} strokeWidth={1.75} />}<span className="lbl">{it.name}</span>
       </Link>
     );

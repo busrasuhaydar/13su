@@ -14,6 +14,8 @@ export interface UiPrefs {
   layout?: Record<string, import('./layout').ScreenLayout>; home_presets?: Record<string, import('./layout').ScreenLayout>; home_active?: string;
   free_layout?: Record<string, import('./freeform').FreeMap>; // free placement per `${screen}|d` (computer) / `|t` (tablet)
   free_gap?: number; // minimum space between boxes in px
+  cover_seed?: Record<string, number>; // collection projects: which random artwork is the cover / icon
+  avatar_history?: string[]; // every profile photo used (storage paths), newest first
   bg_history?: string[]; // every background used (storage paths or image URLs), newest first
   todo_hidden?: string[]; // completed to-dos removed from the Home card (still in Tasks)
   dock?: string[]; nav_pins?: NavRef[]; sort?: Record<string, string>; view?: Record<string, string>;

@@ -1,6 +1,13 @@
-// Sayfa çevirme: kâğıdın kıvrılan kenarı sayfa boyunca yürür (e-kitaplardaki gibi, düz ve net).
-// İleri: kıvrım sağdan sola gider, altından yeni sayfa açılır. Geri: kıvrım soldan sağa gelir, önceki sayfa serilir.
-// Tek kopya + yalnız transform/opacity (Web Animations): 3B dönüşüm, maske, clip-path yok → Safari'de titremez.
+// Page turn: a real paper fold.
+// The grabbed corner travels along a gentle arc; the fold line is always the perpendicular bisector between the corner's
+// start and its current position (exactly how a flat sheet folds). Everything past the fold is mirrored onto the page:
+// that is the back of the sheet, paper-coloured with the print faintly showing through, with a soft highlight on the
+// crease, a curvature shade on the flat side and a cast shadow on the page underneath.
+//  · Forward (right → left): the bottom-right corner lifts and the sheet peels away to the left, revealing the new page.
+//  · Back (left → right): the previous sheet comes back from the left, back side first, and lands flat over the page.
+// Only transform / opacity are animated (Web Animations, compositor). Each moving box and its content use the exact
+// inverse transform lists, so the print never wobbles; no clip-path, mask or 3D → no flicker in Safari.
+// Sub-pages (project tabs, calendar views, a page in Pages) turn only the area under their tab bar (".turn-region").
 import { crystal } from './scene';
 import { pageFlip } from './sound';
 import { NAV, isActive } from './Nav';
@@ -9,66 +16,102 @@ const off = () => {
   const c = document.documentElement.classList;
   return c.contains('simple') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 };
-type Snap = { tpl: HTMLElement; scrollTop: number; dir: 1 | -1 };
+type Rect = { left: number; top: number; width: number; height: number };
+type Snap = { tpl: HTMLElement; scrollTop: number; dir: 1 | -1; region: { scope: string; rect: Rect } | null };
 let pending: Snap | null = null;
 let running: (() => void) | null = null;
 let lastPath = location.pathname;
 let lastIdx = (history.state as { idx?: number } | null)?.idx ?? 0;
 const navOf = (path: string) => NAV.findIndex((n) => isActive(path, n));
-/** Journal mantığı: menüde ileride olan bölüme geçiş sayfayı ileri çevirir, geride olana geçiş geri çevirir; aynı bölümde derine inmek ileri. */
+const dateIn = (p: string) => p.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? null;
+
+/** Journal logic: a section further down the menu turns forward, one above turns back; the same section compares dates. */
 function dirBetween(from: string, to: string, fallback: 1 | -1): 1 | -1 {
   const a = navOf(from), b = navOf(to);
   if (a >= 0 && b >= 0 && a !== b) return b > a ? 1 : -1;
+  const da = dateIn(from), db = dateIn(to);
+  if (da && db && da !== db) return db > da ? 1 : -1;
   return fallback;
 }
 
-/** Sağ sayfanın (başlık + içerik) etkileşimsiz kopyası; ekran dışındaki ağır içerik boşaltılır. */
-function cloneHost(host: HTMLElement) {
-  const c = host.cloneNode(true) as HTMLElement;
-  // form değerleri ve kaydırma dışı öğeler: kopyalamadan sonra, aynı sırayla eşlenir
-  const src = host.querySelectorAll<HTMLInputElement>('input, textarea, select');
-  c.querySelectorAll<HTMLInputElement>('input, textarea, select').forEach((n, i) => { if (src[i] && src[i].type !== 'file') { n.value = src[i].value; if (n.tagName === 'TEXTAREA') n.textContent = src[i].value; else n.setAttribute('value', src[i].value); } });
-  const view = host.getBoundingClientRect(), sel = '.main img, .main .plan-row, .main .task-row, .main .card, .main .block-row';
-  const real = host.querySelectorAll<HTMLElement>(sel);
+/** The area that turns on its own when only the part of the address after its scope changes. */
+function regionFor(from: string, to: string) {
+  const reg = document.querySelector<HTMLElement>('.cb-right .turn-region[data-turn-scope]');
+  const sc = reg?.dataset.turnScope;
+  if (!reg || !sc) return null;
+  const inScope = (p: string) => p === sc || p.startsWith(`${sc}/`);
+  return inScope(from) && inScope(to) ? reg : null;
+}
+function regionDir(reg: HTMLElement, from: string, to: string, fallback: 1 | -1): 1 | -1 {
+  const sc = reg.dataset.turnScope!, tabs = (reg.dataset.turnTabs ?? '').split(',').filter(Boolean);
+  const seg = (p: string) => p.slice(sc.length + 1).split('/')[0] || tabs[0] || '';
+  const a = tabs.indexOf(seg(from)), b = tabs.indexOf(seg(to));
+  if (a >= 0 && b >= 0 && a !== b) return b > a ? 1 : -1;
+  return dirBetween(from, to, fallback);
+}
+
+/** Non-interactive copy of an element; heavy content outside the screen is emptied. */
+function prune(c: HTMLElement, src: HTMLElement, view: DOMRect) {
+  const inputs = src.querySelectorAll<HTMLInputElement>('input, textarea, select');
+  c.querySelectorAll<HTMLInputElement>('input, textarea, select').forEach((n, i) => { const s = inputs[i]; if (s && s.type !== 'file') { n.value = s.value; if (n.tagName === 'TEXTAREA') n.textContent = s.value; else n.setAttribute('value', s.value); } });
+  const sel = 'img, .plan-row, .task-row, .card, .block-row, .glass.panel, .tg-item';
+  const real = src.querySelectorAll<HTMLElement>(sel);
   c.querySelectorAll<HTMLElement>(sel).forEach((n, i) => {
     const r = real[i]?.getBoundingClientRect();
-    if (r && r.height > 0 && (r.top > view.bottom + 40 || r.bottom < view.top - 40)) { n.style.width = `${r.width}px`; n.style.height = `${r.height}px`; n.style.visibility = 'hidden'; n.innerHTML = ''; n.removeAttribute('src'); }
+    if (r && r.height > 0 && (r.top > view.bottom + 60 || r.bottom < view.top - 60)) { n.style.width = `${r.width}px`; n.style.height = `${r.height}px`; n.style.visibility = 'hidden'; n.innerHTML = ''; n.removeAttribute('src'); }
   });
-  c.removeAttribute('data-glass'); c.removeAttribute('style');
+  c.removeAttribute('data-glass');
   c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
   c.querySelectorAll('.cr-hero[data-glass]').forEach((n) => n.classList.add('css-glass'));
   c.querySelectorAll('[data-glass]').forEach((n) => n.removeAttribute('data-glass'));
   c.querySelectorAll('[data-fx-key]').forEach((n) => n.removeAttribute('data-fx-key'));
-  c.querySelectorAll('.cb-corner, .fx-ui').forEach((n) => n.remove());
-  c.querySelectorAll('video, iframe, audio').forEach((n) => { const d = document.createElement('div'); d.className = n.className; n.replaceWith(d); });
+  c.querySelectorAll('.cb-corner, .fx-ui, .ed-chrome').forEach((n) => n.remove());
+  c.querySelectorAll('video, iframe, audio, canvas').forEach((n) => { const d = document.createElement('div'); d.className = n.className; (d as HTMLElement).style.cssText = (n as HTMLElement).style.cssText; n.replaceWith(d); });
+  c.setAttribute('aria-hidden', 'true');
+  c.setAttribute('inert', '');
+  return c;
+}
+function cloneHost(host: HTMLElement) {
+  const c = prune(host.cloneNode(true) as HTMLElement, host, host.getBoundingClientRect());
+  c.removeAttribute('style');
   c.className = 'cb-clone';
   c.querySelector('.cb-scroll')?.classList.replace('cb-scroll', 'cb-clone-scroll');
   return c;
 }
+function cloneRegion(reg: HTMLElement) {
+  const scroller = document.querySelector<HTMLElement>('.cb-right .cb-scroll');
+  const view = scroller?.getBoundingClientRect() ?? reg.getBoundingClientRect();
+  const c = prune(reg.cloneNode(true) as HTMLElement, reg, view);
+  c.classList.add('pf-region-clone');
+  c.style.width = `${reg.getBoundingClientRect().width}px`;
+  return c;
+}
+const rectOf = (el: Element): Rect => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
 
-function snapshot(dir: 1 | -1) {
+function snapshot(from: string, to: string, fallback: 1 | -1) {
   if (off()) return;
+  running?.();
+  const reg = regionFor(from, to);
+  if (reg) {
+    const r = rectOf(reg);
+    if (r.height < 40) return;
+    pending = { tpl: cloneRegion(reg), scrollTop: 0, dir: regionDir(reg, from, to, fallback), region: { scope: reg.dataset.turnScope!, rect: r } };
+    return;
+  }
   const page = document.querySelector<HTMLElement>('.cb-right .cb-scroll');
   const host = document.querySelector<HTMLElement>('.cb-right');
   if (!page || !host) return;
-  const scrollTop = page.scrollTop;
-  const tpl = cloneHost(host);
-  running?.();
-  pending = { tpl, scrollTop, dir };
+  pending = { tpl: cloneHost(host), scrollTop: page.scrollTop, dir: dirBetween(from, to, fallback), region: null };
 }
 
-function onPath(next: string, dir: 1 | -1) {
-  const changed = next !== lastPath;
-  const d = dirBetween(lastPath, next, dir);
-  lastPath = next;
-  if (changed) snapshot(d);
-}
-
-/** history'yi sarmala: yönlendirici pushState'i çağırmadan önce kopya alınır. Bir kez kurulur. */
+/** Wrap history: the copy is taken before the router calls pushState. Installed once. */
 export function installPageTurn() {
   const push = history.pushState.bind(history);
   history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
-    if (url != null) onPath(new URL(String(url), location.href).pathname, 1);
+    if (url != null) {
+      const next = new URL(String(url), location.href).pathname;
+      if (next !== lastPath) { snapshot(lastPath, next, 1); lastPath = next; }
+    }
     lastIdx = (data as { idx?: number } | null)?.idx ?? lastIdx + 1;
     push(data, unused, url);
   };
@@ -76,84 +119,202 @@ export function installPageTurn() {
     const idx = (history.state as { idx?: number } | null)?.idx ?? lastIdx - 1;
     const dir: 1 | -1 = idx > lastIdx ? 1 : -1;
     lastIdx = idx;
-    // tarayıcının geri/ileri düğmesi: yön her zaman geçmişe göre (geri = soldan sağa)
-    if (location.pathname !== lastPath) { lastPath = location.pathname; snapshot(dir); }
+    // browser back / forward: the direction always follows history (back = left → right)
+    if (location.pathname !== lastPath) { const from = lastPath; lastPath = location.pathname; snapshot(from, lastPath, dir); if (pending) pending.dir = dir; }
   });
 }
 
-// ── kıvrılan sayfa ──
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+// ── the fold ──
 const el = (cls: string, parent: Element, css = '') => { const d = document.createElement('div'); d.className = cls; if (css) d.style.cssText = css; parent.appendChild(d); return d; };
-function withScroll(c: HTMLElement, top: number) { const s = c.querySelector<HTMLElement>('.cb-clone-scroll'); if (s) s.scrollTop = top; }
+/** Smooth physical timing: the sheet lifts slowly, travels, then settles (no snap at either end). */
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) * 0.82 + t * 0.18;
 
-const STEPS = 60;
-
-/** Yaprağı kurar ve oynatır. dir 1: kıvrım W → 0 (sola). dir -1: 0 → W (sağa). */
-function turnLeaf(root: HTMLElement, page: HTMLElement, scrollTop: number, dir: 1 | -1, W: number, dur: number): Animation[] {
-  const clip = el('pf-clip', root), inner = el('pf-inner', clip);
-  inner.appendChild(page); withScroll(page, scrollTop);
-  const cast = el('pf-cast', root), lift = el('pf-lift', root), curl = el('pf-curl', root);
-  const max = Math.min(W * 0.2, 230);
-  curl.style.width = `${max}px`;
-  const frames: { x: number; w: number; s: number }[] = [];
-  for (let k = 0; k <= STEPS; k++) {
-    const e = ease(k / STEPS), p = dir > 0 ? e : 1 - e;
-    const s = Math.sin(Math.PI * p);
-    // kıvrım sayfanın biraz dışında biter: son karede iz kalmaz
-    frames.push({ x: W - (W + 2) * p, w: max * Math.pow(Math.max(0, s), 0.7), s });
+type Frame = { mx: number; my: number; a: number; s: number; p: number };
+type Fold = { warm: (p: number) => void; play: (onDone: () => void) => void; stop: () => void };
+/** One fold state for animation time t (0…1). */
+function frameAt(W: number, H: number, dir: 1 | -1, t: number): Frame {
+  const e = ease(Math.min(1, Math.max(0, t)));
+  const p = dir > 0 ? e : 1 - e;
+  const lift = Math.sin(Math.PI * p) * Math.min(H * 0.3, W * 0.4);
+  const cx = W - (2 * W + 6) * p - 2, cy = H - lift - 1.5;
+  // normal pointing to the folded (corner) side; its x part is always > 0, so the angle never wraps
+  const a = (Math.atan2(H - cy, W - cx) * 180) / Math.PI;
+  return { mx: (W + cx) / 2, my: (H + cy) / 2, a, s: Math.sin(Math.PI * p), p };
+}
+/** The part of the W×H sheet on one side of the fold as a clip-path polygon (flat side, or the uncovered side), shifted by dx/dy. */
+function foldPolygon(W: number, H: number, f: Frame, flat = true, dx = 0, dy = 0) {
+  const r = (f.a * Math.PI) / 180, nx = Math.cos(r), ny = Math.sin(r);
+  const side = (x: number, y: number) => ((x - f.mx) * nx + (y - f.my) * ny) * (flat ? 1 : -1); // > 0 = the other side
+  const pts: [number, number][] = [[0, 0], [W, 0], [W, H], [0, H]];
+  const out: [number, number][] = [];
+  for (let i = 0; i < 4; i++) {
+    const A = pts[i], Bp = pts[(i + 1) % 4];
+    const da = side(A[0], A[1]), db = side(Bp[0], Bp[1]);
+    if (da <= 0) out.push(A);
+    if ((da <= 0) !== (db <= 0)) { const k = da / (da - db); out.push([A[0] + (Bp[0] - A[0]) * k, A[1] + (Bp[1] - A[1]) * k]); }
   }
-  const timing: KeyframeAnimationOptions = { duration: dur, easing: 'linear', fill: 'both' };
-  const run = (n: HTMLElement, f: (q: (typeof frames)[number]) => Keyframe) => n.animate(frames.map(f), timing);
-  const o = (v: number) => Math.min(1, v * 1.6).toFixed(3);
-  return [
-    run(clip, (q) => ({ transform: `translate3d(${(q.x - W).toFixed(2)}px,0,0)` })),
-    run(inner, (q) => ({ transform: `translate3d(${(W - q.x).toFixed(2)}px,0,0)` })),
-    run(curl, (q) => ({ transform: `translate3d(${(q.x - q.w).toFixed(2)}px,0,0) scaleX(${(q.w / max).toFixed(4)})`, opacity: o(q.s * 3) })),
-    run(cast, (q) => ({ transform: `translate3d(${q.x.toFixed(2)}px,0,0)`, opacity: o(q.s) })),
-    run(lift, (q) => ({ transform: `translate3d(${(q.x - q.w - 70).toFixed(2)}px,0,0)`, opacity: o(q.s) })),
-  ];
+  if (out.length < 3) return 'polygon(0 0, 0 0, 0 0)';
+  return `polygon(${out.map(([x, y]) => `${(x + dx).toFixed(2)}px ${(y + dy).toFixed(2)}px`).join(', ')})`;
 }
 
-/** New page DOM'a yerleşince (useLayoutEffect) çağrılır: animasyonu oynatır. */
+/**
+ * Builds the sheet in `frame` (W×H, page coordinates); it is driven frame by frame (fold() below).
+ * `leaf` is the sheet that moves; whatever is under `frame` shows where the sheet has gone.
+ * The printed sheet NEVER moves: its flat part is only cut along the fold (clip-path), so text and pictures stay
+ * pixel-still (a rotating clip box would resample them every frame = shimmer). Only plain paper and shadows rotate.
+ */
+type Under = { el: HTMLElement; dx: number; dy: number };
+function buildFold(frame: HTMLElement, leaf: HTMLElement, W: number, H: number, dir: 1 | -1, dur: number, under: Under | null): Fold {
+  const B = Math.ceil(Math.hypot(W, H) + 60); // half-plane boxes only need to reach every point of the sheet
+  const box = (cls: string, parent: Element = frame) => el(cls, parent, `width:${B}px;height:${2 * B}px`);
+  // cast shadow on the page underneath, right of the fold, clipped to the page
+  const clip = el('pf-castclip', frame, `width:${W}px;height:${H}px`);
+  const cast = box('pf-cast', clip);
+  // flat part of the sheet: a still copy cut along the fold + the curvature shade near the crease
+  const keep = el('pf-sheet pf-flat', frame, `width:${W}px;height:${H}px`);
+  keep.appendChild(leaf);
+  const curve = el('pf-curve', keep, `height:${2 * B}px`);
+  // folded part, mirrored: the back of the sheet (a light frosted glass leaf) + crease highlight
+  const flap = box('pf-flap'), flapIn = el('pf-sheet pf-back', flap, `width:${W}px;height:${H}px`);
+  el('pf-backpaper', flapIn);
+  const crease = el('pf-crease', flapIn, `height:${2 * B}px`);
+
+  const f2 = (n: number) => n.toFixed(2);
+  const line = (f: Frame, x: number) => `translate(${f2(f.mx)}px,${f2(f.my)}px) rotate(${f.a.toFixed(3)}deg) translate(${x}px,${-B}px)`;
+  const apply = (f: Frame, showUnder = true) => {
+    keep.style.clipPath = foldPolygon(W, H, f);
+    // the page underneath shows only where the sheet has uncovered it: the two pages never overlap
+    if (under && showUnder) { under.el.style.visibility = ''; under.el.style.clipPath = foldPolygon(W, H, f, false, under.dx, under.dy); }
+    curve.style.transform = line(f, -64);
+    const sh = Math.min(1, f.s * 2.4).toFixed(3);
+    curve.style.opacity = sh;
+    flap.style.transform = `translate(${f2(f.mx)}px,${f2(f.my)}px) rotate(${f.a.toFixed(3)}deg) translate(${-B}px,${-B}px)`;
+    flapIn.style.transform = `translate(${B}px,${B}px) scale(-1,1) rotate(${(-f.a).toFixed(3)}deg) translate(${f2(-f.mx)}px,${f2(-f.my)}px)`;
+    // the leaf fades out as it reaches the spine (it never leaves the page)
+    flap.style.opacity = (f.p < 0.72 ? 1 : Math.max(0, 1 - (f.p - 0.72) / 0.24)).toFixed(3);
+    crease.style.transform = line(f, 0);
+    cast.style.transform = line(f, 0);
+    cast.style.opacity = sh;
+  };
+  let raf = 0;
+  return {
+    // p = fold amount to show while the GPU draws the layers (0 = flat sheet)
+    warm: (p) => apply(frameAt(W, H, 1, p), false),
+    play: (onDone) => {
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        const t = (now - t0) / dur;
+        apply(frameAt(W, H, dir, t));
+        if (t >= 1) { raf = 0; onDone(); return; }
+        raf = requestAnimationFrame(tick);
+      };
+      apply(frameAt(W, H, dir, 0));
+      raf = requestAnimationFrame(tick);
+    },
+    stop: () => { if (raf) cancelAnimationFrame(raf); raf = 0; },
+  };
+}
+
+/** Copies keep the scroll position of the page they were taken from (set once attached, so nothing jumps). */
+function restoreScroll(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((c) => {
+    const sc = c.querySelector<HTMLElement>('.cb-clone-scroll');
+    if (sc) sc.scrollTop = Number(c.dataset.scroll) || 0;
+  });
+}
+
+/** Called once the new page is in the DOM (useLayoutEffect): plays the turn. */
 export function playPageTurn() {
   const snap = pending;
   pending = null;
   const page = document.querySelector<HTMLElement>('.cb-right .cb-scroll');
-  if (page) page.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  if (!snap?.region && page) page.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   if (!snap) return;
   const host = document.querySelector<HTMLElement>('.cb-right');
   const stage = document.querySelector('.cb-stage');
   if (!host || !stage) return;
-  const rect = host.getBoundingClientRect();
-  const radius = getComputedStyle(host).borderRadius || '20px';
-  const dur = innerWidth < 761 ? 620 : 760;
-  const root = el('pf-root', stage, `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border-radius:${radius}`);
+  const mobile = innerWidth < 761;
+  const dur = snap.region ? (mobile ? 820 : 900) : mobile ? 950 : 1150;
+
+  // where the sheet lives
+  let pr: Rect, rootRect: Rect, radius = '0px';
+  if (snap.region) {
+    const sc = page?.getBoundingClientRect();
+    const r = snap.region.rect;
+    const top = Math.max(r.top, sc?.top ?? 0), bottom = Math.min(r.top + r.height, sc?.bottom ?? innerHeight);
+    if (bottom - top < 40) return;
+    pr = { left: r.left, top, width: r.width, height: bottom - top };
+    rootRect = pr;
+    radius = '18px';
+  } else {
+    const r = host.getBoundingClientRect();
+    pr = { left: r.left, top: r.top, width: r.width, height: r.height };
+    // the sheet stays on its own page: it never swings over the spine onto the side menu
+    rootRect = pr;
+    radius = getComputedStyle(host).borderRadius || '20px';
+  }
+  const root = el('pf-root', stage, `left:${rootRect.left}px;top:${rootRect.top}px;width:${rootRect.width}px;height:${rootRect.height}px`);
   root.setAttribute('aria-hidden', 'true');
-  // yeni sayfa hazır olana kadar eski sayfa yerinde durur (boş / "Opening…" karesi görünmez)
-  const hold = el('pf-hold', root);
-  const old = snap.tpl.cloneNode(true) as HTMLElement;
-  hold.appendChild(old); withScroll(old, snap.scrollTop);
-  let timer = 0, anims: Animation[] = [], done = false;
-  const finish = () => { if (done) return; done = true; clearTimeout(timer); anims.forEach((a) => a.cancel()); root.remove(); crystal.hold(false); if (running === finish) running = null; };
+  const frame = el('pf-frame', root, `left:${pr.left - rootRect.left}px;top:${pr.top - rootRect.top}px;width:${pr.width}px;height:${pr.height}px;--pf-r:${radius}`);
+  const W = pr.width, H = pr.height;
+  // the live new page is hidden until the sheet uncovers it (no new page shining through the old one)
+  const liveEl = snap.region ? document.querySelector<HTMLElement>(`.cb-right .turn-region[data-turn-scope="${CSS.escape(snap.region.scope)}"]`) : host;
+  if (liveEl) liveEl.style.visibility = 'hidden';
+
+  /** A sheet-sized copy, positioned like the live content. */
+  const sheet = (tpl: HTMLElement, scrollTop: number, srcRect?: Rect) => {
+    const c = tpl.cloneNode(true) as HTMLElement;
+    if (snap.region) {
+      const at = srcRect ?? snap.region.rect;
+      c.style.position = 'absolute';
+      c.style.left = `${at.left - pr.left}px`;
+      c.style.top = `${at.top - pr.top}px`;
+      c.style.width = `${at.width}px`;
+    } else {
+      c.dataset.scroll = String(scrollTop);
+    }
+    return c;
+  };
+
+  // until the new page is ready the old one stays put (no empty "Opening…" frame)
+  const hold = el(`pf-hold${snap.region ? ' region' : ''}`, frame);
+  hold.appendChild(sheet(snap.tpl, snap.scrollTop));
+  restoreScroll(hold);
+  let timer = 0, fold: Fold | null = null, done = false;
+  const finish = () => { if (done) return; done = true; clearTimeout(timer); fold?.stop(); root.remove(); if (liveEl) { liveEl.style.visibility = ''; liveEl.style.clipPath = ''; } crystal.hold(false); if (running === finish) running = null; };
   running = finish;
   crystal.hold(true);
   const t0 = performance.now();
   const start = () => {
     if (done) return;
-    if (host.querySelector('.cr-loading') && performance.now() - t0 < 900) { timer = window.setTimeout(start, 40); return; }
-    pageFlip(dur / 1000);
+    if (host.querySelector('.cr-loading') && performance.now() - t0 < 1200) { timer = window.setTimeout(start, 40); return; }
     const forward = snap.dir > 0;
-    // ileri: yaprak = eski sayfa, altta canlı yeni sayfa. Geri: yaprak = yeni sayfa, altta eski sayfa.
-    const leafPage = forward ? snap.tpl : cloneHost(host);
-    if (forward) hold.remove();
-    anims = turnLeaf(root, leafPage, forward ? snap.scrollTop : 0, snap.dir, rect.width, dur);
-    anims[0].onfinish = () => {
-      if (forward) return finish();
-      // geri: serilen sayfa canlı sayfaya yumuşakça karışır
+    let leaf: HTMLElement;
+    if (forward) {
+      // forward: the sheet is the old page; the live new page is underneath
+      leaf = sheet(snap.tpl, snap.scrollTop);
       hold.remove();
-      const f = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' });
-      f.onfinish = finish; anims.push(f);
-    };
+    } else {
+      // back: the sheet is the new page coming back; the old page stays underneath until it is covered
+      const nreg = snap.region ? document.querySelector<HTMLElement>(`.cb-right .turn-region[data-turn-scope="${CSS.escape(snap.region.scope)}"]`) : null;
+      leaf = snap.region ? (nreg ? sheet(cloneRegion(nreg), 0, rectOf(nreg)) : sheet(snap.tpl, 0)) : sheet(cloneHost(host), 0);
+    }
+    // forward: the live new page is uncovered; back: the old page (still copy) is uncovered while the live page waits hidden
+    let under: Under | null = null;
+    if (forward && liveEl) { const lr = liveEl.getBoundingClientRect(); under = { el: liveEl, dx: pr.left - lr.left, dy: pr.top - lr.top }; }
+    else if (!forward) under = { el: hold, dx: 0, dy: 0 };
+    fold = buildFold(frame, leaf, W, H, snap.dir, dur, under);
+    restoreScroll(frame);
+    // warm-up: the flat sheet is drawn for two frames before anything moves (invisible when turning back) → no white tiles
+    const keep = frame.querySelector<HTMLElement>('.pf-flat');
+    fold.warm(0);
+    if (keep && !forward) keep.style.opacity = '0.004';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (done || !fold) return;
+      if (keep) keep.style.opacity = '';
+      pageFlip(dur / 1000);
+      fold.play(finish);
+    }));
   };
   timer = window.setTimeout(start, 30);
 }

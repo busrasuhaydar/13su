@@ -62,7 +62,9 @@ export function applyLook(l: LookPrefs | undefined) {
   if (fx) { r.dataset.fx = fx; r.classList.toggle('simple', fx === 'simple'); setPref('simple', fx === 'simple' ? '1' : '0'); }
   if (l?.font && FONTS[l.font]) r.style.setProperty('--font-user', FONTS[l.font]); else r.style.removeProperty('--font-user');
   r.classList.toggle('font-user', !!(l?.font && FONTS[l.font]));
-  r.style.fontSize = l?.scale && l.scale !== 100 ? `${l.scale}%` : '';
+  // Text size: every CSS font size is calc(Npx * var(--ts)), so only text grows/shrinks (layout stays put)
+  r.style.fontSize = '';
+  if (l?.scale && l.scale !== 100) r.style.setProperty('--ts', String(l.scale / 100)); else r.style.removeProperty('--ts');
 }
 
 export const CAL_TYPES: [string, string, string][] = [['task', 'Tasks', '#E2558C'], ['event', 'Events', '#1FA9A6'], ['post', 'Social posts', '#8FDCE8'], ['opp', 'Opportunity dates', '#9B6FE0'], ['hol', 'Holidays', '#B23A6B'], ['extra', 'Follow-ups & milestones', '#F28A5C'], ['ext', 'External calendars', '#5AA9E6']];

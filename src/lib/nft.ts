@@ -3,7 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
-import { useAllPages, useProjects } from './data';
+import { useAllPages, useProfile, useProjects } from './data';
+import { usePrefsWriter } from './ui';
 import type { Project } from './types';
 
 export interface Nft { c: string; contract: string; tokenId: string; name: string; description: string; thumb: string | null; original: string | null; video: string | null; file: string | null; opensea: string; superrare: string | null;
@@ -25,6 +26,26 @@ export function useNfts() {
 export const artKey = (n: Pick<Nft, 'contract' | 'tokenId'>) => `${n.contract.toLowerCase()}-${n.tokenId}`;
 export const projectSlug = (colSlug: string) => `koleksiyon-${colSlug}`;
 export const isCollectionProject = (p: Project) => p.slug.startsWith('koleksiyon-');
+
+/** Collection projects get a cover and an icon picked at random from their own artworks (stable per project; "Shuffle" picks again). */
+export function useCollectionArt() {
+  const nfts = useNfts().data;
+  const ui = useProfile().data?.ui_prefs;
+  const write = usePrefsWriter();
+  const art = (p: Project): { cover: string; coverFull: string; icon: string } | null => {
+    if (!isCollectionProject(p) || !nfts) return null;
+    const slug = p.slug.replace('koleksiyon-', '');
+    const list = nfts.items.filter((n) => n.c === slug && n.thumb);
+    if (!list.length) return null;
+    const seed = ui?.cover_seed?.[p.id] ?? 0;
+    let h = 2166136261; for (const ch of `${p.id}:${seed}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const a = list[(h >>> 0) % list.length], b = list.length > 1 ? list[((h >>> 8) + 1) % list.length] : a;
+    const ic = b === a && list.length > 1 ? list[((h >>> 0) + 1) % list.length] : b;
+    return { cover: a.thumb!, coverFull: a.full ?? a.thumb!, icon: ic.thumb! };
+  };
+  const shuffle = (id: string) => write((u) => ({ ...u, cover_seed: { ...(u.cover_seed ?? {}), [id]: ((u.cover_seed?.[id] ?? 0) + 1) % 100000 } }));
+  return { art, shuffle };
+}
 const COLORS = ['#E2558C', '#1FA9A6', '#F28A5C', '#9B6FE0', '#5AA9E6', '#D4A017'];
 
 /** Her koleksiyon için bir proje yoksa bir kez oluşturur (idempotent). */

@@ -5,6 +5,7 @@ import { useProjects, useSaveEvent, useSaveTask, useSoftDelete, useCompleteTask,
 import { dayKeyOf, hhmm, minutesOf, parseHHMM, toInstant, todayKey, type DayKey } from '../lib/dates';
 import { REMINDER_OPTIONS, EVENT_KIND_LABEL, PRIORITY_LABEL, RRULE_LABEL, STATUS_LABEL, TASK_CATEGORIES, type CalEvent, type EventKind, type Priority, type Task, type TaskStatus } from '../lib/types';
 import { ConfirmButton, Dialog, Field, useToast } from './ui';
+import { Subtasks } from './Subtasks';
 import { RecordMenu } from './RecordMenu';
 import { TagPicker } from './TagPicker';
 import { getPref } from '../lib/prefs';
@@ -46,8 +47,6 @@ function TaskEditor({ draft, onClose }: { draft: TaskDraft; onClose: () => void 
     rrule: draft.rrule ?? '', status: (draft.status ?? 'todo') as TaskStatus, reminder: draft.id ? '' : getPref('defaultReminder', ''), parent_task_id: draft.parent_task_id ?? '',
   });
   const allTasks = useTasks();
-  const subtasks = draft.id ? (allTasks.data ?? []).filter((t) => t.parent_task_id === draft.id && t.status !== 'cancelled') : [];
-  const [subTitle, setSubTitle] = useState('');
   const [err, setErr] = useState('');
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
 
@@ -96,21 +95,7 @@ function TaskEditor({ draft, onClose }: { draft: TaskDraft; onClose: () => void 
         </div>
         {f.rrule && !(f.rrule in RRULE_LABEL) && <RuleBuilder value={f.rrule} start={f.day} onChange={(rrule) => setF((s) => ({ ...s, rrule }))} />}
         {f.project_id && <Field label="Parent task (if this is a subtask)"><select id="t-parent" className="select" value={f.parent_task_id} onChange={set('parent_task_id')}><option value="">No parent task</option>{(allTasks.data ?? []).filter((t) => t.project_id === f.project_id && t.id !== draft.id && !t.parent_task_id && t.status !== 'cancelled').map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select></Field>}
-        {draft.id && !f.parent_task_id && (
-          <div className="card" style={{ display: 'grid', gap: 6 }}>
-            <b className="small">Subtasks {subtasks.length > 0 && `· ${subtasks.filter((s) => s.status === 'done').length}/${subtasks.length}`}</b>
-            {subtasks.map((s) => (
-              <label key={s.id} className="row small" style={{ gap: 8, cursor: 'pointer' }}>
-                <input id={`sub-${s.id}`} type="checkbox" checked={s.status === 'done'} onChange={(e) => complete.mutate({ id: s.id, done: e.target.checked })} />
-                <span style={{ textDecoration: s.status === 'done' ? 'line-through' : undefined }}>{s.title}</span>
-              </label>
-            ))}
-            <div className="row">
-              <input id="t-subnew" className="input" style={{ flex: 1, width: 'auto', padding: '6px 10px' }} value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Add subtask"
-                onKeyDown={async (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!subTitle.trim()) return; try { await save.mutateAsync({ title: subTitle.trim(), parent_task_id: draft.id, project_id: f.project_id || null, priority: f.priority }); setSubTitle(''); } catch (x) { toast.fail(x); } } }} />
-            </div>
-          </div>
-        )}
+        {draft.id && !f.parent_task_id && <div className="card"><Subtasks parent={{ id: draft.id, project_id: f.project_id || null, priority: f.priority }} /></div>}
         {err && <div className="error">{err}</div>}
         <div className="foot">
           <div className="row">

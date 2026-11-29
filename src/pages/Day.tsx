@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type DragEvent, type PointerEvent as RPE } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, LayoutTemplate, Plus, Link2, FileText, Music, Film, StickyNote, Trash2, Maximize2, Upload, ExternalLink, CalendarCheck, MapPin } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutTemplate, Plus, Link2, FileText, Music, Film, StickyNote, Trash2, Maximize2, Upload, ExternalLink, CalendarCheck, MapPin, RefreshCw, X } from 'lucide-react';
 import { PageHead } from '../components/Shell';
 import { useEditors } from '../components/Editors';
 import { TimeGrid, movedTimes } from '../components/TimeGrid';
@@ -14,13 +14,13 @@ import { MediaSources } from '../components/Media';
 import { gridItems, useGridHandlers } from './Calendar';
 import { enrichJournalDay, locateCity } from '../lib/data';
 import { getPref, setPref } from '../lib/prefs';
-import { ensureJournalDay, ensureJournalPage, linkFile, pageHref, uploadFile, useAllPages, useCalendarRange, useFiles, useHolidays, useJournal, useJournalPage, useOverdue, usePostsRange, useProjects, useSignedUrl, useSoftDelete } from '../lib/data';
+import { ensureJournalDay, ensureJournalPage, linkFile, pageHref, uploadFile, useAllPages, useCalendarRange, useFiles, useHolidays, useJournal, useJournalPage, useOverdue, usePostsRange, useProjects, useSignedUrl, useSoftDelete, useTasks, useSaveTask } from '../lib/data';
 import { EditableItem, Sortable, useEditMode, useLayout } from '../lib/layout';
 import { BlockEditor } from '../components/editor/BlockEditor';
 import { addDays, dayKeyOf, formatLong, isValidKey, todayKey, type DayKey } from '../lib/dates';
 import { supabase } from '../lib/supabase';
 import { countryName, flag } from '../lib/countries';
-import { PLATFORM_LABEL, POST_STATUS_LABEL, type BlockKind, type FileRec, type JournalBlock } from '../lib/types';
+import { PLATFORM_LABEL, POST_STATUS_LABEL, PRIORITY_LABEL, type BlockKind, type FileRec, type JournalBlock } from '../lib/types';
 import { hhmm, minutesOf } from '../lib/dates';
 
 export default function DayPage() {
@@ -29,7 +29,7 @@ export default function DayPage() {
   return <DayInner day={date} key={date} />;
 }
 
-const DAY_SECTIONS: [string, string][] = [['plan', 'Hourly plan'], ['goal', 'Daily goal'], ['mood', 'Mood'], ['pending', 'Pending tasks'], ['untimed', 'Untimed tasks'], ['posts', 'Social media posts'], ['journal', 'Journal'], ['fromday', 'From this day']];
+const DAY_SECTIONS: [string, string][] = [['plan', 'Hourly plan'], ['goal', 'Daily goal'], ['mood', 'Mood'], ['untimed', 'To do'], ['general', 'General to-dos'], ['pending', 'Pending tasks'], ['posts', 'Social media posts'], ['journal', 'Journal'], ['fromday', 'From this day']];
 const MOODS: [string, string][] = [['radiant', '🤩'], ['happy', '😊'], ['calm', '😌'], ['tired', '😴'], ['sad', '😢'], ['anxious', '😟'], ['angry', '😤'], ['inspired', '✨']];
 export const MOOD_LABEL: Record<string, string> = { radiant: 'Radiant', happy: 'Happy', calm: 'Calm', tired: 'Tired', sad: 'Sad', anxious: 'Anxious', angry: 'Angry', inspired: 'Inspired' };
 
@@ -47,12 +47,13 @@ function MoodPanel({ day, title }: { day: DayKey; title: string }) {
     try { const city = await locateCity(); if (!city) return; const d = await ensureJournalDay(day); await supabase.from('journal_days').update({ place: city }).eq('id', d.id); qc.invalidateQueries({ queryKey: ['journal'] }); toast.ok(`📍 ${city}`); }
     catch { toast.fail(new Error('Location permission was not given')); }
   }
-  async function set(m: string) {
-    try { const jd = await ensureJournalDay(day); const { error } = await supabase.from('journal_days').update({ mood: cur === m ? null : m }).eq('id', jd.id); if (error) throw error; qc.invalidateQueries({ queryKey: ['journal'] }); } catch (x) { toast.fail(x); }
+  const [picking, setPicking] = useState(false);
+  async function set(m: string, keep = false) {
+    try { const jd = await ensureJournalDay(day); const { error } = await supabase.from('journal_days').update({ mood: cur === m && !keep ? null : m }).eq('id', jd.id); if (error) throw error; qc.invalidateQueries({ queryKey: ['journal'] }); } catch (x) { toast.fail(x); }
   }
   return (
     <section className="glass panel">
-      <div className="panel-head"><h2>{title}</h2>{cur && <span className="small muted">{MOOD_LABEL[cur] ?? cur}</span>}</div>
+      <div className="panel-head"><h2>{title}</h2></div>
       {(jd?.weather || jd?.place || (!auto && day === todayKey())) && (
         <div className="row small muted day-meta">
           {jd?.weather && <span className="chip">{jd.weather.label === 'Clear' ? '☀' : jd.weather.label === 'Rainy' ? '🌧' : jd.weather.label === 'Snowy' ? '❄' : '☁'} {jd.weather.temp}° {jd.weather.label}{jd.weather.city ? ` · ${jd.weather.city}` : ''}</span>}
@@ -60,9 +61,17 @@ function MoodPanel({ day, title }: { day: DayKey; title: string }) {
           {!auto && day === todayKey() && !jd?.place && <button type="button" className="btn btn-ghost btn-sm" onClick={addPlace}><MapPin size={13} />Add my location</button>}
         </div>
       )}
-      <div className="moods" role="radiogroup" aria-label={title}>
-        {MOODS.map(([k, e]) => <button key={k} type="button" role="radio" aria-checked={cur === k} className={`mood${cur === k ? ' on' : ''}`} title={MOOD_LABEL[k]} aria-label={MOOD_LABEL[k]} onClick={() => set(k)}>{e}</button>)}
-      </div>
+      {cur && !picking ? (
+        <button type="button" className={`mood-orb m-${cur}`} onClick={() => setPicking(true)} aria-label={`Mood: ${MOOD_LABEL[cur] ?? cur}. Tap to change`} title="Tap to change">
+          <span className="mood-orb-e" aria-hidden="true">{MOODS.find(([k]) => k === cur)?.[1] ?? '🙂'}</span>
+          <span className="mood-orb-t"><b>{MOOD_LABEL[cur] ?? cur}</b><span className="small muted"><RefreshCw size={11} /> Tap to change</span></span>
+        </button>
+      ) : (
+        <div className="moods" role="radiogroup" aria-label={title}>
+          {MOODS.map(([k, e]) => <button key={k} type="button" role="radio" aria-checked={cur === k} className={`mood m-${k}${cur === k ? ' on' : ''}`} title={MOOD_LABEL[k]} aria-label={MOOD_LABEL[k]} onClick={() => { void set(k, true); setPicking(false); }}><span aria-hidden="true">{e}</span><small>{MOOD_LABEL[k]}</small></button>)}
+          {cur && <button type="button" className="mood mood-clear" title="Clear mood" aria-label="Clear mood" onClick={() => { void set(cur); setPicking(false); }}><X size={16} /><small>Clear</small></button>}
+        </div>
+      )}
     </section>
   );
 }
@@ -94,6 +103,8 @@ function DayInner({ day }: { day: DayKey }) {
   const hs = hol.byDay.get(day) ?? [];
   const unscheduled = (data.data?.tasks ?? []).filter((t) => !t.starts_at && t.status !== 'cancelled');
   const allDayEvents = (data.data?.events ?? []).filter((e) => e.all_day);
+  const allTasks = useTasks();
+  const general = (allTasks.data ?? []).filter((t) => !t.due_date && !t.starts_at && !t.parent_task_id && t.status !== 'done' && t.status !== 'cancelled');
 
   const edit = useEditMode();
   const lay = useLayout('day', DAY_SECTIONS.map(([id, label]) => ({ id, label })));
@@ -118,10 +129,19 @@ function DayInner({ day }: { day: DayKey }) {
             </section>
     ) : null,
     untimed: (
-          <section className="glass panel">
-            <div className="panel-head"><h2>{T('untimed', 'Untimed tasks')}</h2><span className="count">{unscheduled.length}</span></div>
-            {unscheduled.length === 0 ? <p className="small muted">No untimed tasks for this day.</p> :
-              <div className="task-list">{unscheduled.map((t) => <TaskRow key={t.id} task={t} />)}</div>}
+          <section className="glass panel todo-box">
+            <div className="panel-head"><h2>{T('untimed', 'To do')}</h2><span className="count">{unscheduled.filter((t) => t.status === 'done').length}/{unscheduled.length}</span></div>
+            <p className="small muted todo-sub">Tasks for {isToday ? 'today' : formatLong(day)} without a time. Give one a time to put it on the hourly plan.</p>
+            <QuickAdd placeholder="Add a to-do for this day…" fields={{ due_date: day }} />
+            {unscheduled.length > 0 && <div className="task-list">{unscheduled.filter((t) => !t.parent_task_id).map((t) => <TaskRow key={t.id} task={t} />)}</div>}
+          </section>
+    ),
+    general: (
+          <section className="glass panel todo-box general">
+            <div className="panel-head"><h2>{T('general', 'General to-dos')}</h2><span className="count">{general.length}</span></div>
+            <p className="small muted todo-sub">Things to do some day, not tied to a date. Set a date to move one into a day.</p>
+            <QuickAdd placeholder="Add a general to-do…" fields={{}} />
+            {general.length > 0 && <div className="task-list">{general.map((t) => <TaskRow key={t.id} task={t} />)}</div>}
           </section>
     ),
     posts: (
@@ -180,6 +200,28 @@ function DayInner({ day }: { day: DayKey }) {
         </div>
       </Sortable>
     </>
+  );
+}
+
+/** One-line add: type and press Enter. Priority chips are picked before adding. */
+function QuickAdd({ placeholder, fields }: { placeholder: string; fields: { due_date?: string } }) {
+  const save = useSaveTask();
+  const toast = useToast();
+  const [v, setV] = useState('');
+  const [pri, setPri] = useState<'urgent' | 'high' | 'medium' | 'low'>('medium');
+  async function add() {
+    const title = v.trim(); if (!title) return;
+    try { await save.mutateAsync({ title, priority: pri, due_date: fields.due_date ?? null }); setV(''); } catch (x) { toast.fail(x); }
+  }
+  return (
+    <div className="qadd">
+      <Plus size={15} aria-hidden="true" />
+      <input className="qadd-in" value={v} placeholder={placeholder} aria-label={placeholder} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(); } }} />
+      <div className="qadd-pri" role="radiogroup" aria-label="Priority">
+        {(['urgent', 'high', 'medium', 'low'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={pri === p} className={`qadd-p pr-${p}${pri === p ? ' on' : ''}`} title={PRIORITY_LABEL[p]} aria-label={PRIORITY_LABEL[p]} onClick={() => setPri(p)}><i className={`dot p-${p}`} /></button>)}
+      </div>
+      <button type="button" className="btn btn-primary btn-sm" disabled={!v.trim() || save.isPending} onClick={() => void add()}><Plus size={13} />Add</button>
+    </div>
   );
 }
 

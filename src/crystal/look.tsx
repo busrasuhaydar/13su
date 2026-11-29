@@ -29,7 +29,8 @@ export function useLookUpload() {
     const path = `${u.user!.id}/ui/${kind}-${Date.now()}.webp`;
     const up = await supabase.storage.from('files').upload(path, blob, { contentType: 'image/webp', upsert: true });
     if (up.error) throw up.error;
-    await update.mutateAsync({ ui_prefs: { ...ui, [kind]: path, ...(kind === 'bg' ? { bg_history: [path, ...(ui.bg_history ?? []).filter((x) => x !== path)].slice(0, 200) } : {}) } });
+    const hk = kind === 'bg' ? 'bg_history' : 'avatar_history';
+    await update.mutateAsync({ ui_prefs: { ...ui, [kind]: path, [hk]: [path, ...(ui[hk] ?? []).filter((x) => x !== path)].slice(0, 200) } });
     if (kind === 'bg') setPref('bgCustom', '1');
   };
 }
@@ -79,20 +80,21 @@ export function useApplyBackground() {
   }, [profile.data, path, url]);
 }
 
-/** Every background ever used: uploaded ones (kept in storage) + artwork / web images from the history. Newest first. */
-export function useBackgroundGallery() {
-  const history = useProfile().data?.ui_prefs?.bg_history ?? [];
+/** Every background / profile photo ever used: uploads (kept in storage) + artwork / web images from the history. Newest first. */
+export function useLookGallery(kind: 'avatar' | 'bg' = 'bg') {
+  const ui = useProfile().data?.ui_prefs;
+  const history = (kind === 'bg' ? ui?.bg_history : ui?.avatar_history) ?? [];
+  const cur = ui?.[kind] ?? null;
   return useQuery({
-    queryKey: ['bg-gallery', history.length],
+    queryKey: ['look-gallery', kind, history.length, cur],
     staleTime: 30 * 60_000,
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
-      const dir = `${u.user!.id}/ui`;
-      const { data, error } = await supabase.storage.from('files').list(dir, { limit: 500, search: 'bg-', sortBy: { column: 'created_at', order: 'desc' } });
+      const dir = `${u.user!.id}/ui`, pre = `${kind}-`;
+      const { data, error } = await supabase.storage.from('files').list(dir, { limit: 500, search: pre, sortBy: { column: 'created_at', order: 'desc' } });
       if (error) throw error;
-      const paths = (data ?? []).filter((f) => f.name.startsWith('bg-')).map((f) => `${dir}/${f.name}`);
-      const extra = history.filter((p) => !paths.includes(p));
-      const all = [...paths, ...extra];
+      const paths = (data ?? []).filter((f) => f.name.startsWith(pre)).map((f) => `${dir}/${f.name}`);
+      const all = [...new Set([...(cur ? [cur] : []), ...paths, ...history])];
       const storagePaths = all.filter((p) => !/^https?:/.test(p));
       const signed = storagePaths.length ? (await supabase.storage.from('files').createSignedUrls(storagePaths, 3600)).data ?? [] : [];
       const urlOf = new Map(signed.map((x) => [x.path, x.signedUrl]));
@@ -100,6 +102,7 @@ export function useBackgroundGallery() {
     },
   });
 }
+export const useBackgroundGallery = () => useLookGallery('bg');
 
 /** Home düğmesinin simgesi: profil fotoğrafı varsa o, yoksa verilen simge. */
 export function HomeIcon({ fallback, size }: { fallback: React.ReactNode; size: number }) {

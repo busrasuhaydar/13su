@@ -75,3 +75,10 @@ English-only copy of the Turkish crystal journal (`~/Desktop/Su Kristal Defter`)
 - Zoom never changes the look: no `html.zm` / CSS-glass fallback; the WebGL scene is not resized while pinch-zoomed.
 - Free layout: stable box keys (`hero`, `ed:<id>`; old heading keys still read), resize from every edge/corner, auto-scroll while dragging, Alt = no snapping. The edit overlay lives inside `.free-wrap` (scrolls with the page).
 - Edit mode undo/redo: `src/lib/undo.ts` (⌘/Ctrl+Z, ⇧⌘Z / Ctrl+Y, bar buttons).
+
+## Page fold, deletes, text size (Nov 2026)
+- Page turn v8 (`src/crystal/pageTurn.ts`): real paper fold — fold line = perpendicular bisector between the bottom-right corner and its moving position. The printed copy (`pf-flat`) NEVER moves: only its clip-path polygon follows the fold (a rotating clip box + counter-rotated content resampled text/images every frame = shimmer; do not go back to that). Only plain paper (`pf-flap` back side, crease) and shadows rotate. Driven by rAF; warmed up two frames before playing. Forward peels right→left, back lands from the left. The sheet stays on its page (never over the side menu). Copies are transparent so the real frosted page shows; the live page underneath is clip-path cut to the uncovered side only (never shows through), the leaf back is light frosted glass.
+- Sub-pages turn only their own area: wrap it in `<TurnRegion scope tabs>` (`src/crystal/TurnRegion.tsx`) — used by project tabs, calendar views and Pages.
+- Deleting anything: `useRemove()` (`src/components/useRemove.ts`) = soft delete + toast with Undo (`toast.ok(text, undo)`). Subtasks: `src/components/Subtasks.tsx`.
+- Text size: every CSS font size is `calc(Npx * var(--ts, 1))`; `applyLook` sets `--ts`. New CSS font sizes must use the same form.
+- Collection projects get a random artwork cover + round icon (`useCollectionArt` in `src/lib/nft.ts`, seed in `ui_prefs.cover_seed`). Profile photo history: `ui_prefs.avatar_history` + `avatar-*` files.

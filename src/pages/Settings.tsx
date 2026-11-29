@@ -4,7 +4,7 @@ import { TrashSettings } from './settings/Trash';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarHeart, FolderHeart, Files, CalendarDays, Download, RotateCcw, ImagePlus, Trash2, UserRound, Pencil, Castle, Check } from 'lucide-react';
-import { useBackgroundGallery, useLookUpload, useLookUrl } from '../crystal/look';
+import { useLookGallery, useLookUpload, useLookUrl } from '../crystal/look';
 import { usePrefsWriter } from '../lib/ui';
 import { glassTap } from '../crystal/sound';
 import { PageHead } from '../components/Shell';
@@ -329,24 +329,29 @@ function LookSettings() {
           </div>
         </div>
       </div>
-      <BackgroundGallery />
+      <LookGallery kind="avatar" />
+      <LookGallery kind="bg" />
     </section>
   );
 }
 
-/** All backgrounds ever used, one tap to use again. Uploads are kept in storage, so nothing is lost. */
-function BackgroundGallery() {
-  const g = useBackgroundGallery();
-  const cur = useProfile().data?.ui_prefs?.bg ?? null;
+/** All backgrounds / profile photos ever used, one tap to use again. Uploads are kept in storage, so nothing is lost. */
+function LookGallery({ kind }: { kind: 'avatar' | 'bg' }) {
+  const g = useLookGallery(kind);
+  const cur = useProfile().data?.ui_prefs?.[kind] ?? null;
   const write = usePrefsWriter();
-  const use = (path: string | null) => write((u) => ({ ...u, bg: path, bg_history: path ? [path, ...(u.bg_history ?? []).filter((x) => x !== path)].slice(0, 200) : u.bg_history }));
+  const hk = kind === 'bg' ? 'bg_history' : 'avatar_history';
+  const use = (path: string | null) => write((u) => ({ ...u, [kind]: path, [hk]: path ? [path, ...(u[hk] ?? []).filter((x) => x !== path)].slice(0, 200) : u[hk] }));
+  const ava = kind === 'avatar';
   return (
-    <div className="bg-gal">
-      <b className="small">Background gallery</b>
+    <div className={`bg-gal${ava ? ' ava-gal' : ''}`}>
+      <b className="small">{ava ? 'Profile photo gallery' : 'Background gallery'}</b>
       <div className="bg-gal-grid">
-        <button type="button" className={`bg-gal-it bg-gal-def${!cur ? ' on' : ''}`} aria-pressed={!cur} title="Castle (default)" onClick={() => use(null)}><span className="bg-gal-lbl"><Castle size={13} />Castle</span></button>
+        {ava
+          ? <button type="button" className={`bg-gal-it bg-gal-def${!cur ? ' on' : ''}`} aria-pressed={!cur} title="No photo" onClick={() => use(null)}><span className="bg-gal-lbl"><UserRound size={13} />None</span></button>
+          : <button type="button" className={`bg-gal-it bg-gal-def${!cur ? ' on' : ''}`} aria-pressed={!cur} title="Castle (default)" onClick={() => use(null)}><span className="bg-gal-lbl"><Castle size={13} />Castle</span></button>}
         {(g.data ?? []).map((b) => (
-          <button key={b.path} type="button" className={`bg-gal-it${cur === b.path ? ' on' : ''}`} aria-pressed={cur === b.path} title="Use this background" onClick={() => use(b.path)}>
+          <button key={b.path} type="button" className={`bg-gal-it${cur === b.path ? ' on' : ''}`} aria-pressed={cur === b.path} title={ava ? 'Use this profile photo' : 'Use this background'} onClick={() => use(b.path)}>
             <img src={b.url} alt="" loading="lazy" />{cur === b.path && <span className="bg-gal-on"><Check size={14} /></span>}
           </button>
         ))}

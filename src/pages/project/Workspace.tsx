@@ -2,7 +2,7 @@
 import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, Check, ChevronLeft, ChevronRight, Compass, Flag, Hourglass, Lightbulb, Pencil, Plus, Sparkles, StickyNote, Layers, FolderHeart } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, ChevronLeft, ChevronRight, Compass, Flag, Hourglass, Lightbulb, Pencil, Plus, Sparkles, StickyNote, Layers, FolderHeart, Shuffle } from 'lucide-react';
 import { useEditors } from '../../components/Editors';
 import { TaskRow } from '../../components/TaskRow';
 import { ConfirmButton, Empty, Field, useToast } from '../../components/ui';
@@ -16,7 +16,8 @@ import {
   type FileRec, type Project, type Task, type TaskStatus,
 } from '../../lib/types';
 import { ProjectEditor } from '../Projects';
-import { isCollectionProject, useNfts } from '../../lib/nft';
+import { TurnRegion } from '../../crystal/TurnRegion';
+import { isCollectionProject, useCollectionArt, useNfts } from '../../lib/nft';
 import { GalleryTab, Thumb, useProjectGallery } from './Gallery';
 import { MediaSources } from '../../components/Media';
 import { PagesTab } from './Pages';
@@ -79,6 +80,7 @@ function Workspace({ p, tab, sub }: { p: Project; tab: string; sub?: string }) {
     <>
       <ProjectHeader p={p} />
       <ProjectTabs p={p} tab={tab} />
+      <TurnRegion scope={`/projects/${p.slug}`} tabs={['overview', 'tasks', 'gallery', 'pages', 'notes', 'timeline', 'social', 'opportunities', 'contacts', 'hafiza', 'gecmis', 'butce']}>
       {tab === 'overview' && <Overview p={p} />}
       {tab === 'tasks' && <TasksTab p={p} />}
       {tab === 'gallery' && <GalleryTab p={p} />}
@@ -91,6 +93,7 @@ function Workspace({ p, tab, sub }: { p: Project; tab: string; sub?: string }) {
       {tab === 'hafiza' && <MemoryTab p={p} />}
       {tab === 'gecmis' && <HistoryTab p={p} />}
       {tab === 'butce' && <section className="glass panel"><Empty title="In Phase 5">Income, expenses and the project budget will come with the finance module.</Empty></section>}
+      </TurnRegion>
     </>
   );
 }
@@ -116,6 +119,8 @@ function ProjectHeader({ p }: { p: Project }) {
   const toast = useToast();
   const [edit, setEdit] = useState(false);
   const [iconOpen, setIconOpen] = useState(false);
+  const { art, shuffle } = useCollectionArt();
+  const ca = art(p);
   const today = todayKey();
   const setField = (patch: Partial<Project>) => save.mutate({ id: p.id, title: p.title, slug: p.slug, ...patch }, { onError: (x) => toast.fail(x) });
   async function uploadCover(input: File[] | FileRec[]) {
@@ -126,15 +131,16 @@ function ProjectHeader({ p }: { p: Project }) {
   return (
     <header className="phead glass">
       <div className="pcover" style={{ background: cover ? undefined : `linear-gradient(120deg, ${p.color}55, #FFE3D3 55%, #DDF5F8)` }}>
-        {cover && <Thumb file={cover} />}
+        {cover ? <Thumb file={cover} /> : ca ? <img className="pcover-art" src={ca.coverFull} alt="" /> : null}
         <div className="pcover-acts">
+          {ca && !cover && <button type="button" className="btn btn-glass btn-sm" onClick={() => shuffle(p.id)}><Shuffle size={13} />Shuffle</button>}
           <MediaSources id="cover-in" size="xs" multiple={false} visualOnly accept="image/*" onFiles={uploadCover} onPicked={uploadCover} />
           {cover && <button type="button" className="btn btn-glass btn-sm" onClick={() => setField({ cover_file_id: null })}>Remove</button>}
         </div>
       </div>
       <div className="pinfo">
         <div className="picon-wrap">
-          <button type="button" className="picon" style={{ background: `${p.color}22`, borderColor: `${p.color}66` }} onClick={() => setIconOpen(!iconOpen)} aria-label="Change icon">{p.icon ?? '✦'}</button>
+          <button type="button" className="picon" style={{ background: `${p.color}22`, borderColor: `${p.color}66` }} onClick={() => setIconOpen(!iconOpen)} aria-label="Change icon">{ca ? <img className="picon-img" src={ca.icon} alt="" /> : p.icon ?? '✦'}</button>
           {iconOpen && <div className="icon-grid glass">{PROJECT_ICONS.map((i) => <button type="button" key={i} onClick={() => { setField({ icon: i }); setIconOpen(false); }}>{i}</button>)}</div>}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>

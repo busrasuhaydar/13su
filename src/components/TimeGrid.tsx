@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react';
 import { Link } from 'react-router-dom';
 import { dayKeyOf, formatShort, hhmm, minutesOf, todayKey, toInstant, WEEKDAYS_SHORT, weekdayOf, type DayKey } from '../lib/dates';
-import type { CalEvent, Holiday, Task } from '../lib/types';
+import { PRIORITY_LABEL, type CalEvent, type Holiday, type Task } from '../lib/types';
 import { flag } from '../lib/countries';
 
 export const DAY_START = 8 * 60, DAY_END = 23 * 60, SNAP = 15;
@@ -154,8 +154,19 @@ export function TimeGrid({ days, items, allDay, holidays, onMove, onOpen, onCrea
                 onPointerDown={(e) => down(e, p, 'move')}
                 onKeyDown={(e) => { if (e.key === 'Enter') onOpen(p); }}
                 tabIndex={0} role="button" aria-label={`${p.rec.title}, ${hhmm(p.start)}–${hhmm(p.end)}`}>
-                <b>{p.rec.title}</b>
                 <span className="tm">{hhmm(p.start)}–{hhmm(p.end % (24 * 60) || (p.end ? 24 * 60 : 0))}</span>
+                <b className="tg-title">{p.rec.title}</b>
+                {(() => {
+                  const desc = p.rec.description?.replace(/[*_~={}|#>`[\]]/g, '').trim();
+                  const tall = (p.end - p.start) * minPx >= 46;
+                  const tags = p.kind === 'task'
+                    ? [<span key="p" className={`tg-tag pr-${p.rec.priority}`}>{PRIORITY_LABEL[p.rec.priority]}</span>, ...(p.rec.category ? [<span key="c" className="tg-tag cat">{p.rec.category}</span>] : [])]
+                    : p.rec.location ? [<span key="l" className="tg-tag cat">📍 {p.rec.location}</span>] : [];
+                  return <>
+                    {tags.length > 0 && <span className="tg-tags">{tags}</span>}
+                    {desc && tall && <span className="tg-desc">{desc}</span>}
+                  </>;
+                })()}
                 <div className="tg-resize" onPointerDown={(e) => down(e, p, 'resize')} aria-hidden />
               </div>
             );

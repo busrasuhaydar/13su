@@ -3,7 +3,7 @@ import { DbPage, DbToggle, useDbMode } from '../components/db/DbSwitch';
 import { DragList, DragRow, SortPicker, sortList, useListPrefs, useReorder } from '../lib/listSort';
 import { PRIORITY_ORDER } from '../lib/types';
 import { useState, type FormEvent } from 'react';
-import { LayoutTemplate, Plus } from 'lucide-react';
+import { Eye, GripVertical, LayoutTemplate, Pencil, Plus, Settings2, Shuffle } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RecordMenu } from '../components/RecordMenu';
 import { TemplatePicker } from '../components/TemplateUI';
@@ -15,7 +15,8 @@ import { ConfirmButton, Dialog, Empty, Field, useToast } from '../components/ui'
 import { useProgress, useProjects, useSaveProject, useSoftDelete, useFiles } from '../lib/data';
 import { formatRelative } from '../lib/dates';
 import { slugify } from '../lib/supabase';
-import { isCollectionProject, useEnsureCollectionProjects, useNfts } from '../lib/nft';
+import { isCollectionProject, useCollectionArt, useEnsureCollectionProjects } from '../lib/nft';
+import { EditableItem, Sortable, useEditMode, useLayout } from '../lib/layout';
 import { PRIORITY_LABEL, PROJECT_ICONS, PROJECT_STATUS_LABEL, type Priority, type Project, type ProjectStatus } from '../lib/types';
 
 const COLORS = ['#E2558C', '#1FA9A6', '#F28A5C', '#9B6FE0', '#5AA9E6', '#D4A017', '#3A2131'];
@@ -32,11 +33,13 @@ export default function ProjectsPage() {
   const files = useFiles();
   const coverOf = (p: Project) => files.data?.find((f) => f.id === p.cover_file_id);
   useEnsureCollectionProjects();
-  const nfts = useNfts().data;
   const lp = useListPrefs('projects', 'manual');
   const reorder = useReorder('projects', [['projects']]);
   const plist = sortList(projects.data ?? [], lp.mode, { date: (p) => p.target_date ?? p.created_at, priority: (p) => PRIORITY_ORDER[p.priority], name: (p) => p.title });
-  const mosaic = (p: Project) => { const slug = p.slug.replace('koleksiyon-', ''); const l = (nfts?.items ?? []).filter((n) => n.c === slug); return [0, 1, 2, 3].map((k) => l[Math.floor((l.length / 4) * k)]?.thumb).filter(Boolean) as string[]; };
+  const { art, shuffle } = useCollectionArt();
+  const editOn = useEditMode().on;
+  const lay = useLayout('projects', plist.map((p) => ({ id: p.id, label: p.title })));
+  const shown = editOn ? plist : plist.filter((p) => !lay.isHidden(p.id));
 
   if (dbOn) return <DbPage title="My Projects" entity="project" toggle={toggleDb} />;
   return (
@@ -48,34 +51,46 @@ export default function ProjectsPage() {
 
       {projects.data?.length === 0 && <section className="glass panel"><Empty title="Your first project">e.g. SU'RÉAL CITY, SAVE ME, Ghost Sculpture…</Empty></section>}
       <div className="row list-tools"><SortPicker id="psort" mode={lp.mode} onChange={lp.setMode} /></div>
-      <DragList ids={plist.map((p) => p.id)} enabled={lp.mode === 'manual'} onMove={(a, b) => reorder(plist.map((p) => p.id), a, b)}>
-      <div className="cards">
-        {plist.map((p) => {
+      {editOn && <p className="small muted ed-hint"><GripVertical size={13} /> Drag cards to reorder · S / M / L sets the size · <Eye size={13} /> hides a card · <Pencil size={12} /> edits name, icon and colour · <Shuffle size={12} /> picks a new cover for collections.</p>}
+      <Sortable ids={shown.map((p) => p.id)} onMove={(a, b) => { if (lp.mode !== 'manual') lp.setMode('manual'); reorder(shown.map((p) => p.id), a, b); }} disabled={!editOn}>
+      <DragList ids={shown.map((p) => p.id)} enabled={lp.mode === 'manual' && !editOn} onMove={(a, b) => reorder(shown.map((p) => p.id), a, b)}>
+      <div className={`cards proj-cards${editOn ? ' editing' : ''}`}>
+        {shown.map((p) => {
           const pr = progress.data?.get(p.id);
-          return (
-            <DragRow key={p.id} id={p.id} enabled={lp.mode === 'manual'} className="card-drag">
-            <div className="glass proj-card pcard" onClick={() => nav(`/projects/${p.slug}`)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && nav(`/projects/${p.slug}`)}>
-              <div className="pcard-cover" style={{ background: `linear-gradient(120deg, ${p.color}55, #FFE3D3 60%, #DDF5F8)` }}>{isCollectionProject(p) ? <div className="pcard-mosaic">{mosaic(p).map((u) => <img key={u} src={u} alt="" loading="lazy" />)}</div> : coverOf(p) && <Thumb file={coverOf(p)!} />}<span className="pcard-icon" style={{ borderColor: `${p.color}66` }}>{p.icon ?? '✦'}</span></div>
-              <div style={{ padding: '14px 18px 18px', display: 'grid', gap: 8 }}>
+          const ca = art(p);
+          const item = lay.items.find((i) => i.id === p.id);
+          const card = (
+            <div className="glass proj-card pcard" onClick={() => !editOn && nav(`/projects/${p.slug}`)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && !editOn && nav(`/projects/${p.slug}`)}>
+              <div className="pcard-cover" style={{ background: `linear-gradient(120deg, ${p.color}55, #FFE3D3 60%, #DDF5F8)` }}>
+                {coverOf(p) ? <Thumb file={coverOf(p)!} /> : ca ? <img className="pcard-art" src={ca.cover} alt="" loading="lazy" /> : null}
+                {ca ? <img className="pcard-icon pcard-icon-img" src={ca.icon} alt="" loading="lazy" style={{ borderColor: `${p.color}66` }} /> : <span className="pcard-icon" style={{ borderColor: `${p.color}66` }}>{p.icon ?? '✦'}</span>}
+                {ca && <button type="button" className="pcard-shuffle" title="New random cover and icon" aria-label="New random cover and icon" onClick={(e) => { e.stopPropagation(); shuffle(p.id); }}><Shuffle size={14} /></button>}
+              </div>
+              <div className="pcard-body">
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <span className="row" style={{ gap: 8 }}><h3>{p.title}</h3></span>
-                <span className="row" style={{ gap: 4 }}><span className="mono" style={{ color: 'var(--rose-600)', fontSize: 18 }}>%{pr?.progress ?? 0}</span><RecordMenu kind="project" id={p.id} title={p.title} icon={p.icon} href={`/projects/${p.slug}`} variant="icon" /></span>
+                <span className="row" style={{ gap: 4 }}><span className="mono pcard-pct">%{pr?.progress ?? 0}</span><RecordMenu kind="project" id={p.id} title={p.title} icon={p.icon} href={`/projects/${p.slug}`} variant="icon" /></span>
               </div>
               <div className="prog"><b style={{ width: `${pr?.progress ?? 0}%`, background: `linear-gradient(90deg, ${p.color}88, ${p.color})` }} /></div>
-              <div className="row small muted" style={{ gap: 10 }}>
+              <div className="row small muted pcard-meta">
                 <span className="chip">{PROJECT_STATUS_LABEL[p.status]}</span>{isCollectionProject(p) && <Link className="chip chip-on-soft" to={`/collections/${p.slug.replace('koleksiyon-', '')}`} onClick={(e) => e.stopPropagation()}>🖼️ Open collection</Link>}<span>{PRIORITY_LABEL[p.priority]} priority</span>
                 <span>{pr?.done_tasks ?? 0}/{pr?.total_tasks ?? 0} tasks{pr?.is_manual ? ' · manually entered progress' : ''}</span>
                 {p.target_date && <span>Goal: {formatRelative(p.target_date)}</span>}
               </div>
-              {p.description && <p className="small muted" style={{ margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.description}</p>}
+              {p.description && <p className="small muted pcard-desc">{p.description}</p>}
               {(pr?.overdue_tasks ?? 0) > 0 && <span className="small" style={{ color: 'var(--bad)' }}>⚠ {pr!.overdue_tasks} overdue tasks</span>}
               </div>
             </div>
-            </DragRow>
           );
+          if (editOn && item) return (
+            <EditableItem key={p.id} item={item} lay={lay} sizes className="card-drag pcard-ed"
+              extra={<button type="button" className="ed-btn" aria-label={`Edit ${p.title}`} title="Edit name, icon, colour" onClick={() => setEdit(p)}><Settings2 size={14} /></button>}>{card}</EditableItem>
+          );
+          return <div key={p.id} className="pcard-wrap" data-size={item?.size ?? 'm'}><DragRow id={p.id} enabled={lp.mode === 'manual'} className="card-drag">{card}</DragRow></div>;
         })}
       </div>
       </DragList>
+      </Sortable>
       {edit && <ProjectEditor draft={edit} onClose={() => setEdit(null)} />}
       {tpl && <TemplatePicker kind="project" title="New project from template" blankLabel="Blank project" onClose={() => setTpl(false)} onBlank={() => setEdit({})}
         onPick={async (t) => { const snap = t.content as ProjectSnap; const { project } = await applyProject(snap, snap.title || t.name); qc.invalidateQueries({ queryKey: ['projects'] }); qc.invalidateQueries({ queryKey: ['pages'] }); qc.invalidateQueries({ queryKey: ['tasks'] }); toast.ok(`“${project.title}” created ✦ Rename it any time.`); nav(`/projects/${project.slug}`); }} />}

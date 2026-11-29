@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
-import { Check, Repeat, CalendarClock, X, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Repeat, CalendarClock, X, ArrowRight, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { useCompleteTask, usePostponeTask, useSaveTask, useProjects, useTasks } from '../lib/data';
 import { addDays, dayKeyOf, formatRelative, hhmm, minutesOf, todayKey, toInstant } from '../lib/dates';
 import { PRIORITY_LABEL, type Task } from '../lib/types';
 import { useEditors } from './Editors';
 import { useToast } from './ui';
+import { useRemove } from './useRemove';
+import { Subtasks } from './Subtasks';
 
 export function TaskRow({ task, overdue }: { task: Task; overdue?: boolean }) {
   const { openTask } = useEditors();
@@ -15,6 +18,8 @@ export function TaskRow({ task, overdue }: { task: Task; overdue?: boolean }) {
   const projects = useProjects();
   const project = projects.data?.find((p) => p.id === task.project_id);
   const all = useTasks();
+  const remove = useRemove();
+  const [open, setOpen] = useState(false);
   const subs = (all.data ?? []).filter((t) => t.parent_task_id === task.id && t.status !== 'cancelled');
   const done = task.status === 'done';
   const day = task.starts_at ? dayKeyOf(task.starts_at) : task.due_date;
@@ -42,14 +47,20 @@ export function TaskRow({ task, overdue }: { task: Task; overdue?: boolean }) {
       <div className="t">
         <b>{task.title}</b>
         <div className="meta">
-          <span className="row" style={{ gap: 4 }}><i className={`dot p-${task.priority}`} />{PRIORITY_LABEL[task.priority]}</span>
+          <span className={`tr-tag pr-${task.priority}`}><i className={`dot p-${task.priority}`} />{PRIORITY_LABEL[task.priority]}</span>
           {day && <span>{formatRelative(day)}{task.starts_at ? ` · ${hhmm(minutesOf(task.starts_at))}` : ''}</span>}
           {project && <Link className="chip" to={`/projects/${project.slug}`} onClick={(e) => e.stopPropagation()} style={{ padding: '1px 8px', textDecoration: 'none' }}><i className="dot" style={{ background: project.color }} />{project.title}</Link>}
-          {task.category && <span>{task.category}</span>}
-          {subs.length > 0 && <span>✓ {subs.filter((s) => s.status === 'done').length}/{subs.length} subtasks</span>}
+          {task.category && <span className="tr-tag cat">{task.category}</span>}
+          {!task.parent_task_id && (
+            <button type="button" className="tr-subs" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>
+              {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}{subs.length > 0 ? `${subs.filter((s) => s.status === 'done').length}/${subs.length} subtasks` : 'Subtasks'}
+            </button>
+          )}
           {task.rrule && <Repeat size={12} aria-label="Recurring" />}
           {task.postpone_count > 0 && <span title="Times postponed">↻ {task.postpone_count} times postponed</span>}
         </div>
+        {task.description && <p className="tr-desc">{task.description.replace(/[*_~={}|#>`]/g, '').slice(0, 160)}</p>}
+        {open && <Subtasks parent={task} compact />}
         {overdue && (
           <div className="acts" style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
             <button type="button" className="btn btn-glass btn-sm" onClick={() => moveTo(todayKey())}><ArrowRight size={13} />Move to today</button>
@@ -59,6 +70,7 @@ export function TaskRow({ task, overdue }: { task: Task; overdue?: boolean }) {
           </div>
         )}
       </div>
+      <button type="button" className="tr-del" aria-label={`Delete ${task.title}`} title="Delete (moves to Trash)" onClick={(e) => { e.stopPropagation(); void remove('tasks', task.id, 'Task deleted'); }}><Trash2 size={15} /></button>
     </div>
   );
 }

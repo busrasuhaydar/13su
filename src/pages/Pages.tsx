@@ -1,4 +1,5 @@
 // Sayfalar: projeye bağlı olmayan serbest sayfalar (sayfa ağacı + aynı akıllı editör).
+import { TurnRegion } from '../crystal/TurnRegion';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FilePlus2 } from 'lucide-react';
@@ -51,8 +52,10 @@ export default function PagesPage() {
       </PageHead>
       <div className="pages-layout">
         <PageTree pages={list} sel={sel} onOpen={(pid) => nav(`/pages/${pid}`)} onCreate={create} title="My pages" />
+<TurnRegion scope="/pages">
         {sel ? <PageView key={sel} page={list.find((x) => x.id === sel)!} pages={all.data ?? list} projectId={null} onOpenPage={open} onCreateChild={(snap) => create(sel, snap?.title, snap?.icon ?? undefined, snap)} />
           : <section className="glass panel"><Empty title="Free pages">Notes, lists, plans that don’t belong to a project. Type “/” in a page to add headings, lists, images, tasks…</Empty></section>}
+        </TurnRegion>
       </div>
     </>
   );

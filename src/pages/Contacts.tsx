@@ -4,7 +4,7 @@ import { TemplatePicker } from '../components/TemplateUI';
 import { rowFields } from '../lib/templates';
 import { DragList, DragRow, SortPicker, sortList, useListPrefs, useReorder } from '../lib/listSort';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Plus, Mail, Globe, Phone, CalendarClock, Pencil } from 'lucide-react';
+import { Plus, Mail, Globe, Phone, CalendarClock, Pencil, AlarmClock, Trash2 } from 'lucide-react';
 import { PageHead } from '../components/Shell';
 import { ConfirmButton, Dialog, Empty, Field, useToast } from '../components/ui';
 import { RecordMenu } from '../components/RecordMenu';
@@ -12,6 +12,42 @@ import { TagPicker } from '../components/TagPicker';
 import { useContacts, useInteractions, useProjectContacts, useProjects, useRowMutation, useSaveContact, useSaveInteraction, useSaveTask, useSoftDelete } from '../lib/data';
 import { dayKeyOf, formatRelative, formatShort, hhmm, minutesOf, parseHHMM, toInstant, todayKey, addDays } from '../lib/dates';
 import { CONTACT_CATEGORY_LABEL, INTERACTION_LABEL, type Contact, type ContactCategory, type InteractionKind } from '../lib/types';
+
+/** Follow-ups due: tick = done (logs today as last contact), snooze a week, or remove the date. Every change can be undone. */
+function FollowUps({ due, today, onOpen }: { due: Contact[]; today: string; onOpen: (id: string) => void }) {
+  const save = useSaveContact();
+  const toast = useToast();
+  async function patch(c: Contact, p: Partial<Contact>, msg: string) {
+    const before = { follow_up_date: c.follow_up_date, last_contact_at: c.last_contact_at };
+    try {
+      await save.mutateAsync({ id: c.id, name: c.name, ...p });
+      toast.ok(msg, () => { void save.mutateAsync({ id: c.id, name: c.name, ...before }); });
+    } catch (x) { toast.fail(x); }
+  }
+  return (
+    <section className="glass panel fu-panel">
+      <div className="panel-head"><h2>Follow-ups due</h2><span className="count">{due.length}</span></div>
+      <div className="fu-list">
+        {due.map((c) => {
+          const late = c.follow_up_date! < today;
+          return (
+            <div key={c.id} className={`fu-row${late ? ' late' : c.follow_up_date === today ? ' now' : ''}`}>
+              <button type="button" className="check" aria-label={`Mark follow-up with ${c.name} as done`} title="Done" onClick={() => patch(c, { follow_up_date: null, last_contact_at: new Date().toISOString() }, `Follow-up with ${c.name} done ✦`)} />
+              <button type="button" className="fu-main" onClick={() => onOpen(c.id)}>
+                <b>{c.name}</b>
+                <span className="small"><CalendarClock size={12} />{late ? 'Overdue · ' : ''}{formatRelative(c.follow_up_date!)}{c.organization ? ` · ${c.organization}` : ''}</span>
+              </button>
+              <div className="fu-acts">
+                <button type="button" className="btn btn-glass btn-sm" title="Snooze one week" onClick={() => patch(c, { follow_up_date: addDays(c.follow_up_date! < today ? today : c.follow_up_date!, 7) }, `Snoozed to ${formatShort(addDays(c.follow_up_date! < today ? today : c.follow_up_date!, 7))}`)}><AlarmClock size={13} />+1 week</button>
+                <button type="button" className="btn btn-ghost btn-sm icon-only" aria-label={`Remove follow-up for ${c.name}`} title="Remove follow-up" onClick={() => patch(c, { follow_up_date: null }, 'Follow-up removed')}><Trash2 size={14} /></button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 export default function ContactsPage() {
   const [dbOn, toggleDb] = useDbMode('contacts');
@@ -34,12 +70,7 @@ export default function ContactsPage() {
     <>
       <PageHead title="Contacts"><DbToggle on={false} toggle={toggleDb} /><button type="button" className="btn btn-glass" onClick={() => setTpl(true)}><LayoutTemplate size={15} />From template</button><button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Plus size={15} />New contact</button></PageHead>
       {tpl && <TemplatePicker kind="contact" title="New contact from template" blankLabel="Blank contact" onClose={() => setTpl(false)} onBlank={() => setEdit({})} onPick={(t) => setEdit(rowFields(t) as Partial<Contact>)} />}
-      {due.length > 0 && (
-        <section className="glass panel">
-          <div className="panel-head"><h2>Follow-ups due</h2><span className="count">{due.length}</span></div>
-          <div className="row">{due.map((c) => <button type="button" key={c.id} className="chip" style={{ cursor: 'pointer', padding: '6px 12px', borderColor: c.follow_up_date! < today ? 'var(--orange-500)' : undefined }} onClick={() => setSel(c.id)}><CalendarClock size={13} />{c.name} · {formatRelative(c.follow_up_date!)}</button>)}</div>
-        </section>
-      )}
+      {due.length > 0 && <FollowUps due={due} today={today} onOpen={setSel} />}
       <div className="glass panel" style={{ padding: 14 }}>
         <div className="row">
           <input id="cq" className="input" style={{ flex: '1 1 200px', width: 'auto' }} placeholder="Search contact, organization or email…" value={q} onChange={(e) => setQ(e.target.value)} />

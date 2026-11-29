@@ -1,25 +1,31 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Undo2 } from 'lucide-react';
 import { errText } from '../lib/supabase';
 
 // ── Notifications ────────────────────────────────────────
-type Toast = { id: number; text: string; err?: boolean };
-const ToastCtx = createContext<{ ok: (t: string) => void; fail: (e: unknown) => void }>({ ok: () => {}, fail: () => {} });
+type Toast = { id: number; text: string; err?: boolean; undo?: () => void };
+const ToastCtx = createContext<{ ok: (t: string, undo?: () => void) => void; fail: (e: unknown) => void }>({ ok: () => {}, fail: () => {} });
 export const useToast = () => useContext(ToastCtx);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [list, setList] = useState<Toast[]>([]);
   const seq = useRef(0);
-  const push = useCallback((text: string, err?: boolean) => {
+  const push = useCallback((text: string, err?: boolean, undo?: () => void) => {
     const id = ++seq.current;
-    setList((l) => [...l, { id, text, err }]);
-    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), err ? 6000 : 3000);
+    setList((l) => [...l, { id, text, err, undo }]);
+    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), err || undo ? 6500 : 3000);
   }, []);
-  const value = useRef({ ok: (t: string) => push(t), fail: (e: unknown) => push(errText(e), true) }).current;
+  const value = useRef({ ok: (t: string, undo?: () => void) => push(t, false, undo), fail: (e: unknown) => push(errText(e), true) }).current;
   return (
     <ToastCtx.Provider value={value}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
-        {list.map((t) => <div key={t.id} className={`toast${t.err ? ' err' : ''}`}>{t.text}</div>)}
+        {list.map((t) => (
+          <div key={t.id} className={`toast${t.err ? ' err' : ''}${t.undo ? ' has-undo' : ''}`}>
+            {t.text}
+            {t.undo && <button type="button" className="toast-undo" onClick={() => { t.undo!(); setList((l) => l.filter((x) => x.id !== t.id)); }}><Undo2 size={13} />Undo</button>}
+          </div>
+        ))}
       </div>
     </ToastCtx.Provider>
   );

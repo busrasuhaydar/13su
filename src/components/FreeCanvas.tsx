@@ -101,9 +101,17 @@ function ItemView({ it, edit, patch, remove, onLink, onRename }: { it: CanvasIte
           <button type="button" className="fx-b" aria-label="Delete" onClick={remove}><Trash2 size={13} /></button>
         </div>
       )}
+      {!edit && (
+        <div className="cv-mini fx-ui">
+          {v.kind !== 'note' && <button type="button" className="fx-b" aria-label="Edit text" title="Edit text" onClick={onRename}><Pencil size={12} /></button>}
+          {v.kind === 'link' && <button type="button" className="fx-b" aria-label="Change link" title="Change link" onClick={onLink}><Link2 size={12} /></button>}
+          <button type="button" className="fx-b" aria-label="Color" title="Color" onClick={() => patch({ color: COLORS[(COLORS.indexOf(v.color ?? COLORS[0]) + 1) % COLORS.length] })}><Palette size={12} /></button>
+          <button type="button" className="fx-b del" aria-label="Delete" title="Delete" onClick={remove}><Trash2 size={12} /></button>
+        </div>
+      )}
       {v.kind === 'note' && <textarea className="cv-note" value={text} placeholder="Note…" aria-label="Note" onChange={(e) => { setText(e.target.value); clearTimeout(tm.current); const x = e.target.value; tm.current = window.setTimeout(() => patch({ text: x }), 700); }} onBlur={() => text !== (it.text ?? '') && patch({ text })} />}
       {v.kind === 'link' && <button type="button" className="cv-link" onClick={go}>{/^https?:/.test(v.href ?? '') ? <ExternalLink size={15} /> : <Link2 size={15} />}<span>{v.text || 'Link'}</span></button>}
-      {v.kind === 'label' && <div className="cv-label">{v.text || 'Label'}</div>}
+      {v.kind === 'label' && <button type="button" className="cv-label" title="Click to edit the text" onClick={() => !edit && onRename()}>{v.text || 'Label'}</button>}
       {edit && <span className="fx-rs fx-rs-c" title="Drag to resize" onPointerDown={drag} />}
     </div>
   );
@@ -126,7 +134,12 @@ export function CanvasLayer() {
     return { x: Math.max(0, Math.min(90, ((cx - r.left) / r.width) * 100)), y: Math.max(0, cy - r.top) };
   };
   // new items go to the end of the row (y = order key)
-  const add = (it: Omit<CanvasItem, 'id'>) => set((l) => [...l, { ...it, x: 0, y: (l.reduce((m, x) => Math.max(m, x.y), 0) || 0) + 10, id: uid() }]);
+  const add = (it: Omit<CanvasItem, 'id'>) => { const id = uid(); set((l) => [...l, { ...it, x: 0, y: (l.reduce((m, x) => Math.max(m, x.y), 0) || 0) + 10, id }]); return id; };
+  const toast = useToast();
+  const removeItem = (it: CanvasItem) => {
+    set((l) => l.filter((x) => x.id !== it.id));
+    toast.ok(it.kind === 'note' ? 'Note deleted' : it.kind === 'link' ? 'Link button deleted' : 'Text deleted', () => set((l) => (l.some((x) => x.id === it.id) ? l : [...l, it])));
+  };
   const ordered = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
   const reorder = (from: string, to: string) => set((l) => {
     const ids = [...l].sort((a, b) => a.y - b.y || a.x - b.x).map((x) => x.id);
@@ -141,18 +154,20 @@ export function CanvasLayer() {
       const p = at(d.cx, d.cy);
       if (d.kind === 'link') setPick(p);
       else if (d.kind === 'note') add({ kind: 'note', ...p, w: 220, h: 140, text: '', color: COLORS[Math.floor(Math.random() * COLORS.length)] });
-      else { add({ kind: 'label', ...p, w: 240, h: 40, text: 'Label', color: '#FFE3F1' }); }
+      else { const id = add({ kind: 'label', ...p, w: 240, h: 40, text: '', color: '#FFE3F1' }); setEdit({ id, text: '' }); }
     };
+    const del = (e: Event) => { const it = items.find((x) => x.id === (e as CustomEvent<string>).detail); if (it) removeItem(it); };
     document.addEventListener('su:add-canvas', h);
-    return () => document.removeEventListener('su:add-canvas', h);
+    document.addEventListener('su:del-canvas', del);
+    return () => { document.removeEventListener('su:add-canvas', h); document.removeEventListener('su:del-canvas', del); };
   });
-  if (!items.length && !pick) return <div ref={ref} className="cv-layer" aria-hidden="true" />;
+  if (!items.length && !pick && !edit) return <div ref={ref} className="cv-layer" aria-hidden="true" />;
   return (
     <div ref={ref} className="cv-layer">
       <Sortable ids={ordered.map((x) => x.id)} onMove={reorder} disabled={!on}>
         {ordered.map((it) => (
           <ItemView key={it.id} it={it} edit={on}
-            patch={(p) => set((l) => l.map((x) => (x.id === it.id ? { ...x, ...p } : x)))} remove={() => set((l) => l.filter((x) => x.id !== it.id))}
+            patch={(p) => set((l) => l.map((x) => (x.id === it.id ? { ...x, ...p } : x)))} remove={() => removeItem(it)}
             onLink={() => setPick({ x: it.x, y: it.y })} onRename={() => setEdit({ id: it.id, text: it.text ?? '' })} />
         ))}
       </Sortable>
@@ -162,7 +177,7 @@ export function CanvasLayer() {
         else add({ kind: 'link', x: pick.x, y: pick.y, w: 200, h: 44, text: label, href, color: COLORS[1] });
         setPick(null);
       }} />}
-      {edit && <RenameDialog name={edit.text} onClose={() => setEdit(null)} onSave={(n) => set((l) => l.map((x) => (x.id === edit.id ? { ...x, text: n } : x)))} />}
+      {edit && <RenameDialog name={edit.text} onClose={() => { setEdit(null); set((l) => l.filter((x) => !(x.id === edit.id && x.kind === 'label' && !x.text))); }} onSave={(n) => set((l) => l.map((x) => (x.id === edit.id ? { ...x, text: n } : x)))} />}
     </div>
   );
 }
@@ -179,7 +194,7 @@ export function ContextMenuLayer() {
   const act = useFreeActions();
   const ui: UiPrefs = useProfile().data?.ui_prefs ?? {};
   useEffect(() => {
-    const skip = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"], .dialog, .cmenu, .block-row, .cmdk, .cr-sheet, .fx-ui, .cb-clone, iframe, canvas');
+    const skip = (t: EventTarget | null) => { const el = t as HTMLElement | null; if (el?.closest?.('.cv-item') && !el.closest('.fx-ui')) return false; return !!el?.closest?.('input, textarea, select, [contenteditable="true"], .dialog, .cmenu, .block-row, .cmdk, .cr-sheet, .fx-ui, .cb-clone, iframe, canvas'); };
     const open = (x: number, y: number, t: EventTarget | null) => setM({ x, y, target: t });
     const ctx = (e: MouseEvent) => { if (skip(e.target) || !(e.target as HTMLElement).closest?.('.cb-stage')) return; e.preventDefault(); open(e.clientX, e.clientY, e.target); };
     let tm = 0, sx = 0, sy = 0;
@@ -203,6 +218,8 @@ export function ContextMenuLayer() {
   const tx = m ? renamableAt(m.target) : null;
   const box = m ? listBoxes().find((b) => b.el.contains(m.target as Node)) : undefined;
   const hid = tx?.interactive && ui.hidden_ui?.includes(`${act.rk}|${tx.orig}`);
+  const cvEl = (m?.target as HTMLElement | null)?.closest?.<HTMLElement>('.cv-item');
+  const cvId = cvEl?.dataset.fxKey?.replace(/^cv:/, '');
   const run = (f: () => void) => { setM(null); setTimeout(f, 20); };
   const cv = (kind: CanvasItem['kind']) => run(() => document.dispatchEvent(new CustomEvent('su:add-canvas', { detail: { kind, cx: m!.x, cy: m!.y } })));
   async function newPage() { const { data, error } = await supabase.from('pages').insert({ title: 'Untitled page', icon: '📄', project_id: null, parent_id: null, position: Math.floor(Date.now() / 1000) }).select('id').single(); if (error) return toast.fail(error); nav(`/pages/${data.id}`); }
@@ -214,7 +231,8 @@ export function ContextMenuLayer() {
     <>
       {m && (
         <div ref={ref} className="cmenu" role="menu" style={pos} onContextMenu={(e) => e.preventDefault()}>
-          {(tx || box) && <div className="cm-cap">{tx ? `“${(tx.orig).slice(0, 26)}”` : 'This box'}</div>}
+          {cvId && <It I={Trash2} label={cvEl!.classList.contains('cv-note') ? 'Delete this note' : cvEl!.classList.contains('cv-link') ? 'Delete this link button' : 'Delete this text'} onClick={() => run(() => document.dispatchEvent(new CustomEvent('su:del-canvas', { detail: cvId })))} danger />}
+          {(tx || box) && !cvId && <div className="cm-cap">{tx ? `“${(tx.orig).slice(0, 26)}”` : 'This box'}</div>}
           {tx && <It I={Pencil} label="Rename…" onClick={() => run(() => setRen({ orig: tx.orig, cur: ui.renames?.[tx.orig] ?? tx.orig }))} />}
           {tx?.interactive && <It I={hid ? RotateCcw : EyeOff} label={hid ? 'Show this button' : 'Hide this button'} onClick={() => run(() => act.toggleHide(tx.orig))} />}
           {box && <It I={EyeOff} label="Hide this box" onClick={() => run(() => act.setBox(box.key, { ...(ui.boxes?.[act.rk]?.[box.key] ?? {}), hide: true }))} />}
@@ -222,7 +240,7 @@ export function ContextMenuLayer() {
           <div className="cm-cap">Add here</div>
           <It I={StickyNote} label="Note" onClick={() => cv('note')} />
           <It I={Link2} label="Link button…" onClick={() => cv('link')} />
-          <It I={Type} label="Text label" onClick={() => cv('label')} />
+          <It I={Type} label="Text (heading)" onClick={() => cv('label')} />
           <div className="cm-cap">Create</div>
           <It I={ListPlus} label="Task" onClick={() => run(() => openTask({ due_date: todayKey() }))} />
           <It I={CalendarPlus} label="Event" onClick={() => run(() => openEvent({}))} />

@@ -7,11 +7,11 @@ import { useEditors } from '../components/Editors';
 import { TaskRow } from '../components/TaskRow';
 import { Empty, useToast } from '../components/ui';
 import { ensureJournalDay, useCalendarRange, useCompleteTask, useHolidays, useIdeas, useJournal, useOverdue, useProfile, useProgress, useProjects, useSaveTask, useTasks, usePostsRange } from '../lib/data';
-import { addDays, addMonths, toInstant, dayKeyOf, formatLong, formatRelative, hhmm, minutesOf, startOfWeek, startOfMonth, todayKey, formatShort, MONTHS, parseKey, weekHead } from '../lib/dates';
+import { addDays, addMonths, toInstant, dayKeyOf, formatLong, formatRelative, hhmm, minutesOf, startOfWeek, startOfMonth, todayKey, formatShort, MONTHS, parseKey, weekHead, WEEKDAYS_SHORT, weekdayOf } from '../lib/dates';
 import { supabase } from '../lib/supabase';
 import { flag } from '../lib/countries';
 import { REMINDER_OPTIONS, RRULE_LABEL } from '../lib/types';
-import { isCollectionProject, shareOriginal, useNfts } from '../lib/nft';
+import { shareOriginal, useCollectionArt, useNfts } from '../lib/nft';
 import { HeroArt } from '../components/HeroArt';
 import { bostonTime, useHomePrefs, usePrefsWriter } from '../lib/ui';
 import { IDEA_CATEGORY_LABEL, OPP_DATE_LABEL, PLATFORM_LABEL, POST_STATUS_LABEL, type Platform, type Task } from '../lib/types';
@@ -51,7 +51,8 @@ export default function Home() {
   const profile = useProfile();
   const weather = useWeather();
   const hp = useHomePrefs();
-  const wk = startOfWeek(today);
+  // This Week: 2 days back, today, 4 days ahead (7 days around today)
+  const wk = addDays(today, -2);
   const week = useCalendarRange(wk, addDays(wk, 6));
   const upcoming = useCalendarRange(addDays(today, 1), addDays(today, 30));
   const hol = useHolidays(wk, addDays(today, 30));
@@ -80,8 +81,8 @@ export default function Home() {
   const upcomingHol = hol.list.filter((h) => h.kind === 'public' && h.day > today).slice(0, 3);
   const deadlines = (projects.data ?? []).filter((p) => p.target_date && p.target_date >= today && p.status !== 'completed').sort((a, b) => a.target_date!.localeCompare(b.target_date!)).slice(0, 3);
   const active = (projects.data ?? []).filter((p) => p.status === 'active' || p.status === 'planning').slice(0, 4);
-  const nftData = useNfts().data;
-  const coverOf = (p: import('../lib/types').Project) => { if (!isCollectionProject(p)) return null; const slug = p.slug.replace('koleksiyon-', ''); return nftData?.items.find((n) => n.c === slug && n.thumb)?.thumb ?? null; };
+  const { art } = useCollectionArt();
+  const coverOf = (p: import('../lib/types').Project) => art(p)?.cover ?? null;
   const w = weather.data;
 
   const bits: string[] = [];
@@ -524,8 +525,9 @@ function WeekStrip({ wk, today, data, hol }: { wk: string; today: string; data?:
   const nav = useNavigate();
   return (
     <div className="week-strip">
-      {weekHead().map((d, i) => {
+      {Array.from({ length: 7 }, (_, i) => {
         const k = addDays(wk, i);
+        const d = WEEKDAYS_SHORT[weekdayOf(k)];
         type Chip = { id: string; label: string; cls: string; run: () => void };
         const chips: Chip[] = [
           ...(hol.get(k) ?? []).filter((h) => h.kind !== 'observance' || h.country === 'US').map((h) => ({ id: h.id, label: `${flag(h.country)} ${h.country === 'US' ? h.name : h.local_name}`, cls: 'h', run: () => nav(`/day/${k}`) })),
@@ -534,7 +536,7 @@ function WeekStrip({ wk, today, data, hol }: { wk: string; today: string; data?:
           ...(data?.extras ?? []).filter((x) => x.day === k).map((x) => ({ id: x.id, label: x.label, cls: 'x', run: () => (x.href ? nav(`/${x.href}`) : nav(`/day/${k}`)) })),
         ];
         return (
-          <div key={k} className={`wday${k === today ? ' today' : ''}`}>
+          <div key={k} className={`wday${k === today ? ' today' : k < today ? ' past' : ''}`}>
             <Link to={`/day/${k}`} className="wd-head"><span className="small">{d}</span><b>{Number(k.slice(8))}</b></Link>
             <div className="wd-list">
               {chips.slice(0, 4).map((c) => <button type="button" key={c.id} className={`wd-chip ${c.cls}`} title={c.label} onClick={c.run}>{c.label}</button>)}

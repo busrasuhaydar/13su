@@ -1,3 +1,4 @@
+import { TurnRegion } from '../crystal/TurnRegion';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { LayoutTemplate } from 'lucide-react';
@@ -17,7 +18,7 @@ import {
 import { countryName, flag } from '../lib/countries';
 import { OPP_DATE_LABEL, type CalEvent, type Holiday, type SocialPost, type Task } from '../lib/types';
 
-const VIEWS: [string, string][] = [['year', 'Year'], ['month', 'Ay'], ['week', 'Week'], ['day', 'Day'], ['agenda', 'Agenda']];
+const VIEWS: [string, string][] = [['year', 'Year'], ['month', 'Month'], ['week', 'Week'], ['day', 'Day'], ['agenda', 'Agenda']];
 
 export default function CalendarPage() {
   const { view = CAL.view, date } = useParams();
@@ -54,10 +55,12 @@ function CalendarInner({ view, d }: { view: string; d: DayKey }) {
         <button type="button" className="btn btn-primary" onClick={() => openTask({ due_date: d })}><Plus size={15} />Task</button>
       </PageHead>
       {evTpl && <TemplatePicker kind="event" title="New event from template" blankLabel="Blank event" onClose={() => setEvTpl(false)} onBlank={() => openEvent({ starts_at: undefined })} onPick={(t) => openEvent(eventDraft(t) as never)} />}
+      <TurnRegion scope="/calendar" tabs={VIEWS.map(([v]) => v)}>
       {view === 'year' && <YearView year={y} />}
       {view === 'month' && <MonthView d={d} />}
       {view === 'week' && <WeekView d={d} />}
       {view === 'agenda' && <AgendaView d={d} />}
+      </TurnRegion>
     </>
   );
 }
