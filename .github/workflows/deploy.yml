@@ -25,6 +25,8 @@ jobs:
         env:
           GH_PAGES: '1'
       - run: cp dist/index.html dist/404.html
+      # public pages store listings link to: real files so they answer 200, not the 404 fallback
+      - run: for d in privacy terms reset-password; do mkdir -p dist/$d && cp dist/index.html dist/$d/index.html; done
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
