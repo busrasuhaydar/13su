@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, QueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { prefsSync } from './prefsSync';
+import { clearOfflineStore } from './offline';
 import { setUserData } from './i18n';
 import { supabase, sha256, slugify } from './supabase';
 import { addDays, dayKeyOf, hhmm, minutesOf, toInstant, todayKey, type DayKey } from './dates';
@@ -23,11 +24,30 @@ async function run<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promi
 }
 
 // ── Oturum ─────────────────────────────────────────────
+/** Forget everything this device cached for the previous account (React Query, IndexedDB, signed links, per-account prefs). */
+export async function clearLocalData() {
+  queryClient.clear();
+  await clearOfflineStore();
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith('su:') && k !== 'su:lang').forEach((k) => localStorage.removeItem(k));
+    if ('caches' in window) await caches.delete('su-bg');
+  } catch { /* storage blocked */ }
+}
+/** Several people can use one device: when a different account signs in, the previous account's cache is wiped first. */
+async function guardAccount(uid: string | null) {
+  let last: string | null = null;
+  try { last = localStorage.getItem('su-account'); } catch { /* blocked */ }
+  if (uid && last && last !== uid) await clearLocalData();
+  try { if (uid) localStorage.setItem('su-account', uid); } catch { /* blocked */ }
+}
 export function useSession() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    supabase.auth.getSession().then(async ({ data }) => { await guardAccount(data.session?.user.id ?? null); setSession(data.session); });
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'SIGNED_OUT') { void clearLocalData(); setSession(null); return; }
+      void guardAccount(s?.user.id ?? null).then(() => setSession(s));
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   return session;

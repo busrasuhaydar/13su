@@ -1,12 +1,14 @@
 import { installSounds } from './crystal/sound';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { supabase } from './lib/supabase';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { idbPersister } from './lib/offline';
 import './styles/app.css';
 import './styles/crystal.css';
-import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { startCrystal } from './crystal/scene';
 import { installPageTurn } from './crystal/pageTurn';
 installPageTurn();
@@ -31,6 +33,8 @@ const SettingsPage = lazy(() => import('./pages/Settings'));
 const SocialPage = lazy(() => import('./pages/Social'));
 const ContactsPage = lazy(() => import('./pages/Contacts'));
 const IdeasPage = lazy(() => import('./pages/Ideas'));
+const LegalPage = lazy(() => import('./pages/Legal'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 import { applySimple } from './lib/prefs';
 import { startAutoIcons } from './lib/autoIcons';
 import { startI18n } from './lib/i18n';
@@ -66,11 +70,20 @@ function CrystalCanvas() {
   return <canvas className="cr-canvas" ref={ref} aria-hidden="true" />;
 }
 
+const opening = <div className="auth"><span className="cr-loading">Opening the journal…</span></div>;
 function App() {
   const session = useSession();
+  const loc = useLocation();
+  const nav = useNavigate();
+  // the "choose a new password" email opens the app signed in for recovery
+  const [recovery, setRecovery] = useState(() => /type=recovery/.test(window.location.hash) || window.location.pathname.endsWith('/reset-password'));
+  useEffect(() => { const { data } = supabase.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') setRecovery(true); }); return () => data.subscription.unsubscribe(); }, []);
   useRealtime(!!session);
-  if (session === undefined) return <div className="auth"><span className="cr-loading">Opening the journal…</span></div>;
+  // Privacy Policy and Terms open for everyone, signed in or not (store listings link to them)
+  if (/\/(privacy|terms)\/?$/.test(loc.pathname)) return <Suspense fallback={opening}><LegalPage /></Suspense>;
+  if (session === undefined) return opening;
   if (!session) return <Login />;
+  if (recovery) return <Suspense fallback={opening}><ResetPassword onDone={() => { setRecovery(false); nav('/', { replace: true }); }} /></Suspense>;
   return (
     <EditorProvider>
       <Suspense fallback={<div className="auth"><span className="cr-loading">Opening the journal…</span></div>}>
@@ -122,7 +135,7 @@ createRoot(document.getElementById('root')!).render(
       <ToastProvider>
         <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <CrystalCanvas />
-          <App />
+          <ErrorBoundary><App /></ErrorBoundary>
         </BrowserRouter>
       </ToastProvider>
     </PersistQueryClientProvider>

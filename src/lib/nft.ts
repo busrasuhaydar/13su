@@ -12,8 +12,20 @@ export interface Nft { c: string; contract: string; tokenId: string; name: strin
 export interface Col { name: string; slug: string; description: string }
 export interface NftData { collections: Col[]; items: Nft[] }
 
+/**
+ * The built-in NFT collections (public/collections.json) belong to the app's original artist. They show only for an account
+ * that already has its collection projects or turned them on (ui_prefs.nft_builtin); every new user starts without them.
+ */
+export function useNftEnabled() {
+  const flag = useProfile().data?.ui_prefs?.nft_builtin;
+  const projects = useProjects();
+  if (flag === false) return false;
+  return flag === true || !!projects.data?.some((p) => p.slug.startsWith('koleksiyon-'));
+}
 export function useNfts() {
-  return useQuery({ queryKey: ['nft-data', 'local-v3'], staleTime: 6 * 3600_000, queryFn: async (): Promise<NftData> => {
+  const on = useNftEnabled();
+  return useQuery({ queryKey: ['nft-data', 'local-v3', on], staleTime: 6 * 3600_000, queryFn: async (): Promise<NftData> => {
+    if (!on) return { collections: [], items: [] };
     const d: NftData = await (await fetch(`${import.meta.env.BASE_URL}collections.json`, { cache: 'no-cache' })).json();
     // use the copies stored in this site first (fast everywhere, kept on the device); remote URLs stay as fallback
     const base = import.meta.env.BASE_URL;

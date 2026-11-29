@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, CalendarPlus, ChevronLeft, ChevronRight, EyeOff, Lightbulb, ListPlus, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, CalendarPlus, ChevronLeft, ChevronRight, EyeOff, Lightbulb, ListPlus, Plus, Search, Sparkles, Trash2, UserRound, BookHeart, FolderHeart } from 'lucide-react';
 import { useWeather } from '../components/Shell';
 import { useEditors } from '../components/Editors';
 import { TaskRow } from '../components/TaskRow';
@@ -229,7 +229,7 @@ export default function Home() {
             {hp.boston && <div className="wchip boston" title="US Eastern time" aria-label={`US time ${bostonTime(now)}`}><b className="mono">{bostonTime(now)}</b></div>}
           </div>
           </div>
-          <p className="cr-greet"><span className="script">{greeting(nowMin)} {profile.data?.display_name ?? 'Su'}</span> <span className="cr-heart" aria-hidden="true">♡</span></p>
+          <p className="cr-greet"><span className="script">{greeting(nowMin)}{profile.data?.display_name ? ` ${profile.data.display_name}` : ''}</span> <span className="cr-heart" aria-hidden="true">♡</span></p>
           <p className="hero-sum">{bits.join(' · ')}.</p>
           {tasks.length > 0 && <div className="prog" style={{ maxWidth: 420 }} title={`${done}/${tasks.length} tasks completed`}><b style={{ width: `${Math.round((done / tasks.length) * 100)}%` }} /></div>}
           <div className="qa">
@@ -244,6 +244,7 @@ export default function Home() {
         <HeroArt />
       </section>
 
+      <Welcome />
       <Sortable ids={lay.items.map((i) => i.id)} onMove={lay.move} disabled={!edit.on}>
         <div className="home-grid hg">
           {lay.items.map((it) => {
@@ -592,6 +593,34 @@ function MiniMonth() {
         })}
       </div>
       <div className="cr-mm-leg small"><span><b className="t" />Task</span><span><b className="e" />Event</span><span><b className="o" />Application</span><span><b className="h" />Holiday</span></div>
+    </section>
+  );
+}
+
+/** First steps for a brand-new account (no projects yet); "Got it" hides it for good. */
+function Welcome() {
+  const profile = useProfile();
+  const projects = useProjects();
+  const write = usePrefsWriter();
+  const { openTask } = useEditors();
+  const nav = useNavigate();
+  if (!profile.data || !projects.data || projects.data.length > 0 || profile.data.ui_prefs?.welcomed) return null;
+  const steps: [typeof UserRound, string, string, () => void][] = [
+    [UserRound, 'Make it yours', 'Your name, photo and background', () => nav('/settings')],
+    [ListPlus, 'Plan your day', 'Add your first task', () => openTask({ due_date: todayKey() })],
+    [BookHeart, 'Write today’s page', 'Your journal for today', () => nav(`/day/${todayKey()}`)],
+    [FolderHeart, 'Start a project', 'Exhibitions, collections, ideas', () => nav('/projects')],
+  ];
+  return (
+    <section className="glass panel welcome">
+      <div className="panel-head"><h2>Welcome to your journal ✦</h2>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => write((u) => ({ ...u, welcomed: true }))}><Check size={14} />Got it</button></div>
+      <p className="small muted" style={{ marginTop: -6 }}>Everything here is private to you. A few first steps:</p>
+      <div className="welcome-steps">
+        {steps.map(([I, t, d, run]) => (
+          <button key={t} type="button" className="welcome-step" onClick={run}><span className="welcome-ic" aria-hidden="true"><I size={18} /></span><b>{t}</b><span className="small muted">{d}</span></button>
+        ))}
+      </div>
     </section>
   );
 }

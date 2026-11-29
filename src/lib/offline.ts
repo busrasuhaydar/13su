@@ -24,6 +24,13 @@ export const idb = {
   all: <T>(store: string) => tx<T[]>(store, 'readonly', (s) => s.getAll() as IDBRequest<T[]>),
 };
 
+/** Removes everything this device keeps for the signed-in account (cached data + unsent writes). */
+export async function clearOfflineStore() {
+  await idb.del('kv', 'rq').catch(() => undefined);
+  const q = await idb.all<{ id: string }>('queue').catch(() => [] as { id: string }[]);
+  await Promise.all(q.map((it) => idb.del('queue', it.id).catch(() => undefined)));
+}
+
 /** TanStack Query önbelleğini IndexedDB'ye yazar (yazmalar 1 sn'de bir toplanır). */
 export function idbPersister(): Persister {
   let t: number | undefined, last: PersistedClient | null = null;

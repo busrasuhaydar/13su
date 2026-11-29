@@ -3,7 +3,7 @@
 English-only copy of the Turkish crystal journal (`~/Desktop/Su Kristal Defter`). Same stack (React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`), same crystal/WebGL theme in `src/crystal/`. Dev port **5176** (launch config `notion-plus`). Folder `~/Desktop/su magical journal2` (continues from `~/Desktop/su magical journal1`).
 
 ## Repos & deploy
-- Public repo `busrasuhaydar/su-magical-journal2` (remote `origin`, branch `main`). Live: https://busrasuhaydar.github.io/su-magical-journal2/. The older repos su-magical-journal-studio / -pro belong to the previous folder.
+- Current public app: repo `busrasuhaydar/su-magical-journal3` (remote `journal3`, local `main` tracks it). Live: https://busrasuhaydar.github.io/su-magical-journal3/. Older: `su-magical-journal2` (remote `origin`). The older repos su-magical-journal-studio / -pro belong to the previous folder.
 - GitHub Pages: `https://busrasuhaydar.github.io/<repo>/`, workflow `deploy.yml`; Vite base comes from the repo name. `.env` is committed and holds only the Supabase URL + anon key (never add secrets).
 - This Mac has two `gh` accounts; run `gh auth switch -u busrasuhaydar` before pushing. After a push check `gh run list`; if no run started, `gh workflow run deploy.yml`.
 
@@ -82,3 +82,10 @@ English-only copy of the Turkish crystal journal (`~/Desktop/Su Kristal Defter`)
 - Deleting anything: `useRemove()` (`src/components/useRemove.ts`) = soft delete + toast with Undo (`toast.ok(text, undo)`). Subtasks: `src/components/Subtasks.tsx`.
 - Text size: every CSS font size is `calc(Npx * var(--ts, 1))`; `applyLook` sets `--ts`. New CSS font sizes must use the same form.
 - Collection projects get a random artwork cover + round icon (`useCollectionArt` in `src/lib/nft.ts`, seed in `ui_prefs.cover_seed`). Profile photo history: `ui_prefs.avatar_history` + `avatar-*` files.
+
+## Public app (everyone has their own profile)
+- Public routes without sign-in: `/privacy`, `/terms` (`src/pages/Legal.tsx`, EN+TR, [BRACKETS] = owner must fill in). Password reset: Login → Forgot password → email → `/reset-password` (`ResetPassword.tsx`). Sign-up needs 8+ chars and accepting the terms.
+- Delete my account: Settings → Account (`settings/Account.tsx`) → edge function `delete-account` (deployed, verify_jwt on): wipes `files/<uid>`, `backups/<uid>`, user secrets, then the auth user (all tables cascade).
+- One device, many accounts: `useSession` wipes the local cache (React Query, IndexedDB, `su:` prefs) when a different account signs in or on sign-out (`clearLocalData`).
+- Crash protection: `ErrorBoundary` around the app and around each screen (keyed by path).
+- The built-in NFT collections are the original artist's: `useNftEnabled()` = account already has `koleksiyon-` projects or `ui_prefs.nft_builtin`; new accounts get none (menu item hidden, Home window shows an empty art invite). New users see a Welcome card on Home until `ui_prefs.welcomed`.

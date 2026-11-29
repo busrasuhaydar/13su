@@ -23,6 +23,7 @@ import { OfflineBadge } from './OfflineBadge';
 import { QuickLinks } from './QuickLinks';
 import { SideTree } from './SideTree';
 import { NewTemplateHost } from '../pages/settings/Templates';
+import { ErrorBoundary } from './ErrorBoundary';
 
 function useNow() {
   const [now, setNow] = useState(() => new Date());
@@ -151,7 +152,7 @@ function ShellInner() {
             <Bow className="cr-medal-bow" />
             {medalAva ? <img className="cr-medal-ava" src={medalAva} alt="" /> : <span className="cr-medal-t">Su's<br />Magical<br />Journal</span>}
           </Link>
-          <div className="cr-hello"><b>Hello {profile.data?.display_name ?? 'Su'} ♡</b><span>Your dreams are always with you.</span></div>
+          <div className="cr-hello"><b>Hello{profile.data?.display_name ? ` ${profile.data.display_name}` : ''} ♡</b><span>Your dreams are always with you.</span></div>
           <DesktopNav />
           <QuickLinks />
           <SideTree />
@@ -177,7 +178,7 @@ function ShellInner() {
             <div className="free-wrap">
               <EditBar />
               <FreeControls />
-              <main className="main"><Suspense fallback={<span className="cr-loading">Opening…</span>}><Outlet /></Suspense><CanvasLayer /></main>
+              <main className="main"><ErrorBoundary key={loc.pathname} inline><Suspense fallback={<span className="cr-loading">Opening…</span>}><Outlet /></Suspense></ErrorBoundary><CanvasLayer /></main>
               <BoxOverlay />
             </div>
           </div>

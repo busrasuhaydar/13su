@@ -2,11 +2,12 @@
 // Günün eserinden (ArtOfTheDay) her zaman farklıdır; ~14 sn'de bir yumuşakça başka bir esere geçer.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { displayUrl, useNfts } from '../lib/nft';
+import { displayUrl, useNftEnabled, useNfts } from '../lib/nft';
 import { archUrl } from '../crystal/chrome';
 
 export function HeroArt() {
   const nfts = useNfts();
+  const own = useNftEnabled();
   const items = useMemo(() => (nfts.data?.items ?? []).filter((n) => n.thumb || n.original), [nfts.data]);
   const all = nfts.data?.items ?? [];
   const day = Math.floor(Date.now() / 86_400_000);
@@ -30,6 +31,16 @@ export function HeroArt() {
     const t = setInterval(() => { if (!document.hidden) setIdx((i) => pick(items[i] ? items[i].tokenId + items[i].contract : undefined)); }, 14_000);
     return () => clearInterval(t);
   }, [idx < 0, items]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a new account has no collections yet: an inviting empty window that leads to adding their own art
+  if (!own && !nfts.isLoading) return (
+    <figure className="hero-art">
+      <Link to="/artworks" className="ha-arch" aria-label="Add your first artwork" title="Add your first artwork">
+        <span className="ha-win ha-empty"><span className="ha-empty-t">✦<br />Your art<br />lives here</span><span className="ha-glass" /><span className="ha-glow" /></span>
+        <img className="ha-frame" src={archUrl()} alt="" aria-hidden="true" />
+      </Link>
+      <figcaption className="ha-quote"><span>“Art is the courage to imagine life more beautifully.”</span></figcaption>
+    </figure>
+  );
   if (idx < 0 || !items[idx]) return null;
   const n = items[idx];
   const key = n.contract + n.tokenId;

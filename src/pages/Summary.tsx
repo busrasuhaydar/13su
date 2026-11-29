@@ -113,7 +113,7 @@ export default function SummaryPage() {
   const { period: p } = useParams();
   const nav = useNavigate();
   const toast = useToast();
-  const name = useProfile().data?.display_name ?? 'Su';
+  const name = useProfile().data?.display_name ?? '';
   const period = p && /^\d{4}(-\d{2})?$/.test(p) ? p : todayKey().slice(0, 7);
   const r = range(period);
   const st = useStats(r.from, r.to);

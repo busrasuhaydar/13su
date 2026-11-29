@@ -29,7 +29,7 @@ export function CertificatePage() {
   const arts = useArtworks();
   const profile = useProfile();
   const a = arts.data?.find((x) => x.id === id);
-  const artist = profile.data?.display_name || 'Su';
+  const artist = profile.data?.display_name || '';
   if (arts.isLoading) return <div className="print-root"><p>Loading…</p></div>;
   if (!a) return <div className="print-root"><p>Artwork not found. <Link to="/artworks">Back</Link></p></div>;
   const no = `SMJ-${(a.year ?? new Date().getFullYear())}-${a.id.slice(0, 6).toUpperCase()}`;
@@ -64,7 +64,7 @@ export function PriceListPage() {
   const ids = (sp.get('ids') ?? '').split(',').filter(Boolean);
   const list = (arts.data ?? []).filter((a) => !ids.length || ids.includes(a.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   const [title, setTitle] = useState('Exhibition Price List');
-  const [sub, setSub] = useState(`${profile.data?.display_name || 'Su'} · ${longDate()}`);
+  const [sub, setSub] = useState(`${profile.data?.display_name || ''} · ${longDate()}`);
   const [showSold, setShowSold] = useState(true);
   return (
     <PrintFrame back="/artworks">
@@ -104,7 +104,7 @@ export function KitPrintPage() {
   return (
     <PrintFrame back="/kit">
       <article className="sheet kit-sheet" lang={k.lang}>
-        <p className="cert-kicker">{profile.data?.display_name || 'Su'}</p>
+        <p className="cert-kicker">{profile.data?.display_name || ''}</p>
         <h1 className="kit-h">{heading}</h1>
         <p className="kit-meta no-print">{kitName(k)}</p>
         <div className="kit-body">{k.body}</div>

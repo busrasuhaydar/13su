@@ -16,6 +16,7 @@ import { QuickLinks } from '../components/QuickLinks';
 import { SideTree } from '../components/SideTree';
 import { openNewTemplate } from '../lib/templates';
 import { ChevronDown, ChevronRight, FolderPlus, PinOff, Trash2 } from 'lucide-react';
+import { useNftEnabled } from '../lib/nft';
 import { useProfile } from '../lib/data';
 import { useFavorites, usePrefsWriter, type NavRef } from '../lib/ui';
 import { EditableItem, Sortable, useEditMode, useLayout, type LayoutItem } from '../lib/layout';
@@ -35,7 +36,7 @@ export const NAV: NavItem[] = [
   // Studio group
   { to: '/gallery', match: '/gallery', label: 'Gallery', short: 'Gallery', Icon: Images, hint: 'Shared gallery, NFT artworks' },
   { to: '/artworks', match: '/artworks', label: 'Artworks', short: 'Artworks', Icon: Frame, hint: 'Inventory, certificates, price lists' },
-  { to: '/collections', match: '/collections', label: 'My Collections', short: 'Collection', Icon: Gem, hint: '530 artworks' },
+  { to: '/collections', match: '/collections', label: 'My Collections', short: 'Collection', Icon: Gem, hint: 'NFT collections' },
   { to: '/opportunities', match: '/opportunities', label: 'Exhibitions & Opportunities', short: 'Opportunities', Icon: Landmark, hint: 'Applications, dates' },
   { to: '/kit', match: '/kit', label: 'Application Kit', short: 'Kit', Icon: BriefcaseBusiness, hint: 'Bio, CV, statement · TR/EN' },
   { to: '/social', match: '/social', label: 'Social Media', short: 'Social', Icon: Megaphone, hint: 'Posting plan' },
@@ -112,7 +113,8 @@ export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
   const gIds = new Set(groups.map((g) => g.id));
   const collapsed = new Set(lay.layout.collapsed ?? []);
   let cur: string | null = null;
-  const rows = lay.items.filter((it) => !(hideHome && it.id === '/' && !lay.layout.order?.includes('/') && !on)).map((it) => { if (gIds.has(it.id)) { cur = it.id; return { it, g: null as string | null }; } return { it, g: cur }; });
+  const nftOn = useNftEnabled();
+  const rows = lay.items.filter((it) => !(hideHome && it.id === '/' && !lay.layout.order?.includes('/') && !on) && (nftOn || it.id !== '/collections')).map((it) => { if (gIds.has(it.id)) { cur = it.id; return { it, g: null as string | null }; } return { it, g: cur }; });
   // Jewel colour = the item's position in the normal (not editing) menu, so edit mode keeps the same colours.
   const posOf = new Map<string, number>();
   let pos = 0;
@@ -166,7 +168,8 @@ export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
 function useNavNames() {
   const { lay } = useNavLayout();
   const by = new Map(lay.items.map((i) => [i.id, i]));
-  return { by, ordered: lay.items.filter((i) => !i.hidden && NAV.some((n) => n.match === i.id)).map((i) => NAV.find((n) => n.match === i.id)!) };
+  const nftOn = useNftEnabled();
+  return { by, ordered: lay.items.filter((i) => !i.hidden && (nftOn || i.id !== '/collections') && NAV.some((n) => n.match === i.id)).map((i) => NAV.find((n) => n.match === i.id)!) };
 }
 function readRecent(): string[] { try { const v = JSON.parse(getPref('recent', '[]')); return Array.isArray(v) ? v : []; } catch { return []; } }
 
