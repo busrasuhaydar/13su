@@ -81,6 +81,21 @@ vec3 crystalFrame(vec3 col, vec2 p, vec2 g, float e) {
   col = mix(col, vec3(1.0, 0.94, 0.98), exp(-(e - 17.0) * (e - 17.0) / 30.0) * 0.16);
   return clamp(col, 0.0, 1.0);
 }
+// bright bloom where the glass turns the corner, and a four-point star on the two lit corners
+float star4(vec2 q, float len) {
+  q = abs(q);
+  return exp(-q.x * q.x / 1.3 - q.y / len) + exp(-q.y * q.y / 1.3 - q.x / len) + exp(-dot(q, q) / 7.0);
+}
+vec3 crystalGlints(vec3 col, vec2 p, vec2 c, vec2 h, float r, float e) {
+  if (min(h.x, h.y) < 40.0) return col;
+  vec2 d = p - c, q = abs(d) - (h - r);
+  float corner = step(0.0, q.x) * step(0.0, q.y);
+  float lit = d.x * d.y > 0.0 ? 1.0 : 0.55;                   // top left and bottom right shine most
+  col = mix(col, vec3(1.0), corner * lit * exp(-(e - 4.0) * (e - 4.0) / 28.0) * 0.55);
+  float off = r * 0.2929 + 2.5;
+  float s = star4(d + h - vec2(off), 7.0) + star4(d - h + vec2(off), 6.0) * 0.8 + star4(d - vec2(h.x * 0.46, -h.y + 2.5), 5.0) * 0.55;
+  return clamp(col + vec3(1.0, 0.96, 1.0) * s, 0.0, 1.0);
+}
 `;
 
 export const BLUR = `#version 300 es
@@ -242,7 +257,9 @@ ${LIQUID}void main() {
   vec3 clear = mix(bg(at, uBgLod + 0.8), liquidBody(uv, 0.70, 0.18), 0.35);
   vec3 col = mix(clear, mix(liquidBody(uv, 0.78, 0.36), vec3(0.99, 0.91, 0.94), 0.27), body);
   col = liquidLight(col, g, e, B);
-  col = crystalFrame(col, p - c, g, e / clamp(min(h.x, h.y) / 46.0, 0.55, 1.12));
+  float fk = clamp(min(h.x, h.y) / 62.0, 0.55, 1.4);
+  col = crystalFrame(col, p - c, g, e / fk);
+  col = crystalGlints(col, p, c, h, r, e);
   float a = smoothstep(0.7, -0.5, d);
   o = vec4(col * a, a);
 }`;
