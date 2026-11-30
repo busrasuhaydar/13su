@@ -113,6 +113,8 @@ Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are ove
 - Home order: now → plan·todo → routines·note → week → upcoming·month → ideas·projects → art·social.
 
 **User verdicts (do not undo)**
+- Keep the whole notebook (cover, page, spine, chrome rings, lock) and the v16 chrome frame: removing the outer frames to mimic the reference was rejected.
+- Preview: port 5176 may be served by `~/Desktop/6journalsu`; use launch config `journal-5186` for this folder.
 - Always a crystal notebook: crystal glass + ultra-realistic chrome, 3D, readable, not tiring. Never opaque/white faces or dashboard-minimal.
 - Rejected: frosted or pearl faces, thin titles, content spilling out of boxes, oversized "Overdue" title.
 - Never CSS `backdrop-filter` inside `.main`. No looping animations on boxes (frame light only).

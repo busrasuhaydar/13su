@@ -3151,11 +3151,7 @@ html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr
 html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .qa .btn { font-size: calc(13.5px * var(--ts, 1)); padding: 6px 13px; min-height: 36px; }
 @media (max-width: 760px) { html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-date { font-size: calc(34px * var(--ts, 1)) !important; } html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-greet .script { font-size: calc(28px * var(--ts, 1)) !important; } }
 
-/* v17 layout as in the reference: open page (no cover / page / binding bar), only the side pane and cards are glass */
-html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg :is(.cb-book, .cb-spine, .cb-right) { background: none !important; box-shadow: none !important; border-color: transparent !important; }
-html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg :is(.cb-book, .cb-spine, .cb-right)::before, html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg :is(.cb-book, .cb-spine, .cb-right)::after { display: none !important; }
 @media (min-width: 761px) {
-  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg :is(.cb-clasp, .cr-clasp, .cb-lock) { display: none !important; }
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-top { display: block; position: relative; }
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-chips { position: absolute; right: 0; bottom: 8px; margin: 0; }
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-date { font-size: min(calc(62px * var(--ts, 1)), 6.4cqi) !important; }
@@ -3170,6 +3166,6 @@ html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg :is
 }
 html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-greet .script, .qn-l, .cr-date > span) { -webkit-text-stroke-color: #5e2a7a !important;
   filter: drop-shadow(-.8px -.8px 0 #fff) drop-shadow(1px 1px 0 #fff) drop-shadow(1px 2.5px 0 rgba(94,60,140,.8)) drop-shadow(0 0 8px rgba(255,255,255,.95)) drop-shadow(0 7px 6px rgba(60,10,70,.3)) !important; }
-html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main :is(.glass.panel, .cr-hero), html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-left { box-shadow: 0 0 0 1px rgba(255,255,255,.55), 0 0 16px 1px rgba(255,238,250,.5), 0 20px 40px -18px rgba(40,5,55,.5) !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main :is(.glass.panel, .cr-hero) { box-shadow: 0 0 0 1px rgba(255,255,255,.55), 0 0 16px 1px rgba(255,238,250,.5), 0 20px 40px -18px rgba(40,5,55,.5) !important; }
 html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .qa .btn.btn-primary, html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .qa .btn.btn-primary :is(*, svg) { color: #3a0826 !important; -webkit-text-fill-color: #3a0826 !important; text-shadow: none !important; opacity: 1; }
 @media (max-width: 760px) { html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-date > span.d2 { white-space: nowrap; font-size: 1.1em !important; } html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-date { font-size: min(calc(34px * var(--ts, 1)), 10cqi) !important; } }
