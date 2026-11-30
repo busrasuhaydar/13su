@@ -63,7 +63,7 @@ vec3 crystalFrame(vec3 col, vec2 p, vec2 g, float e) {
   vec3 iri = mix(vec3(1.0, 0.68, 0.89), vec3(0.70, 0.80, 1.0), 0.5 + 0.5 * sin(t * 1.3 + 0.6));
   iri = mix(iri, vec3(1.0, 0.93, 0.84), smoothstep(0.55, 1.0, sin(t * 0.7 + 2.4)));
   float s1 = sin(t * 2.2), s2 = sin(t * 3.7 + 1.9);
-  vec3 metal = mix(vec3(0.47, 0.40, 0.60), iri, smoothstep(-0.80, 0.0, s1));
+  vec3 metal = mix(vec3(0.55, 0.45, 0.67), iri, smoothstep(-0.85, -0.05, s1));
   metal = mix(metal, vec3(1.0), smoothstep(0.25, 0.9, s1));
   metal += vec3(exp(-(e - 2.1) * (e - 2.1) / 0.8) * 0.6);                 // hot line along the outer tube
   metal -= vec3(0.16, 0.18, 0.10) * exp(-(e - 4.5) * (e - 4.5) / 0.6) * smoothstep(0.0, 0.8, s2);
@@ -74,7 +74,11 @@ vec3 crystalFrame(vec3 col, vec2 p, vec2 g, float e) {
   col = mix(col, iri * 0.78, exp(-(e - 13.0) * (e - 13.0) / 1.1) * 0.24);
   col = mix(col, vec3(1.0, 0.95, 0.99), step(12.0, e) * exp(-max(e - 14.0, 0.0) / 8.0) * 0.20);
   float star = pow(max(sin(p.x * 0.017 + p.y * 0.006 + g.y * 1.7), 0.0), 48.0);
-  col += vec3(1.0, 0.97, 1.0) * star * exp(-e / 8.0) * (0.35 + 0.65 * max(-g.y, 0.0)) * 0.85;
+  col += vec3(1.0, 0.97, 1.0) * star * exp(-e / 8.0) * (0.35 + 0.65 * max(-g.y, 0.0)) * 0.95;
+  // wet gloss: long white reflections sliding along the tubes, a soft bloom just inside
+  float gloss = pow(0.5 + 0.5 * sin(p.x * 0.0085 - p.y * 0.012 + g.x * 2.3 - g.y), 5.0);
+  col = mix(col, vec3(1.0), gloss * (exp(-(e - 2.4) * (e - 2.4) / 3.0) * 0.75 + exp(-(e - 8.0) * (e - 8.0) / 14.0) * 0.40));
+  col = mix(col, vec3(1.0, 0.94, 0.98), exp(-(e - 17.0) * (e - 17.0) / 30.0) * 0.16);
   return clamp(col, 0.0, 1.0);
 }
 `;
@@ -236,9 +240,9 @@ ${LIQUID}void main() {
   vec2 uv = (at / uView) * uImg.xy + uImg.zw;
   float body = smoothstep(B * 0.2, B * 1.05, e);
   vec3 clear = mix(bg(at, uBgLod + 0.8), liquidBody(uv, 0.70, 0.18), 0.35);
-  vec3 col = mix(clear, mix(liquidBody(uv, 0.78, 0.36), vec3(1.0, 0.94, 0.97), 0.13), body);
+  vec3 col = mix(clear, mix(liquidBody(uv, 0.78, 0.36), vec3(0.99, 0.91, 0.94), 0.27), body);
   col = liquidLight(col, g, e, B);
-  col = crystalFrame(col, p - c, g, e / clamp(min(h.x, h.y) / 46.0, 0.55, 1.0));
+  col = crystalFrame(col, p - c, g, e / clamp(min(h.x, h.y) / 46.0, 0.55, 1.12));
   float a = smoothstep(0.7, -0.5, d);
   o = vec4(col * a, a);
 }`;
