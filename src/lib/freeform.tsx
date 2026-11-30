@@ -244,6 +244,13 @@ function paintFree(main: HTMLElement, list: { el: HTMLElement; key: string; alt:
       const need = box ? box.scrollHeight + box.offsetHeight - box.clientHeight : 0; // content + the glass rim
       if (need > v.h + 1) shown[it.key] = { ...v, h: need };
     }
+    // the top (hero) box hugs its content: no empty band inside it, and the boxes underneath move up with it
+    for (const it of items.filter((i) => m[i.key] && !i.hidden && i.t.matches('.cr-hero'))) {
+      const v = m[it.key], need = contentHeight(it.t), cut = v.h - need;
+      if (cut <= 1 || need < MIN_H) continue;
+      shown[it.key] = { ...v, h: need };
+      for (const k of Object.keys(shown)) if (k !== it.key && shown[k].y >= v.y + v.h - 1) shown[k] = { ...shown[k], y: shown[k].y - cut };
+    }
     const live = Object.fromEntries(items.filter((i) => shown[i.key] && !i.hidden).map((i) => [i.key, shown[i.key]]));
     shown = { ...shown, ...resolveFree(live, null, Math.min(gap, 24), g.W) };
   }

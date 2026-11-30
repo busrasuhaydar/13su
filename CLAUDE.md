@@ -113,6 +113,7 @@ Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are ove
 - Home order: now → plan·todo → routines·note → week → upcoming·month → ideas·projects → art·social.
 
 **User verdicts (do not undo)**
+- Home hero: weather+time capsule on the right of the "30, 2026" line; art window large (right column ~33%) and clear of the glass rim; phone window never touches the rim. Nothing may overlap or touch.
 - Boxes never overlap or cut text (paintFree grows boxes, also in edit mode). Ring flower = behind the 3rd ring's wire with its right side hidden in the binding (threaded look, loved). Date lettering stays modest (rejected: huge date). Keep the crystal flower on the middle chrome ring and the small one low on the binding (`.cb-spine` pseudo-elements).
 - Keep the whole notebook (cover, page, spine, chrome rings, lock) and the v16 chrome frame: removing the outer frames to mimic the reference was rejected.
 - Preview: port 5176 may be served by `~/Desktop/6journalsu`; use launch config `journal-5186` for this folder.
