@@ -1,6 +1,6 @@
-# SU'rreal Magical Journal · 4sujournall (English)
+# SU'rreal Magical Journal · 7.sujournal (English)
 
-English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`, crystal/WebGL theme in `src/crystal/`. Dev port **5176** (launch config `notion-plus`; `journal-5186` is the spare when 5176 is taken by an older folder). Folder `~/Desktop/4sujournall` (continues from `~/Desktop/4magical journal` → `3su.journal` → `su magical journal2`; Turkish original: `~/Desktop/Su Kristal Defter`).
+English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`, crystal/WebGL theme in `src/crystal/`. Dev: launch config `journal-5186` (port 5186; 5176 may be served by `~/Desktop/6journalsu`). Make sure the server runs from THIS folder, not `4sujournall`. Folder `~/Desktop/7.sujournal` (continues from `~/Desktop/4sujournall` → `~/Desktop/4magical journal` → `3su.journal` → `su magical journal2`; Turkish original: `~/Desktop/Su Kristal Defter`).
 
 ## ⚠️ Token economy (MANDATORY — read first)
 - One task per chat: when a task is done, tell the user to start a NEW chat (long histories are the main cost). Never fork a long chat.
@@ -9,7 +9,7 @@ English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase 
 - No exploring beyond the request. Reply in Turkish, short: what changed, what is unverified.
 
 ## Repos & deploy
-- Current public app: repo `busrasuhaydar/5sujournall` (remote `origin`, local `main`). Live: https://busrasuhaydar.github.io/5sujournall/. Previous: `4sujournall` (remote `journal4`), `3su.journal` (remote `journal3su`), `su-magical-journal3` (`journal3`), `su-magical-journal2` (`journal2`). Older repos su-magical-journal-studio / -pro belong to an older folder.
+- Current public app: repo `busrasuhaydar/7.sujournal` (remote `origin`, local `main`). Live: https://busrasuhaydar.github.io/7.sujournal/. Previous: `5sujournall` (remote `journal5`), `4sujournall` (`journal4`), `3su.journal` (`journal3su`), `su-magical-journal3` (`journal3`), `su-magical-journal2` (`journal2`).
 - GitHub Pages: `https://busrasuhaydar.github.io/<repo>/`, workflow `deploy.yml`; Vite base comes from the repo name. `.env` is committed and holds only the Supabase URL + anon key (never add secrets).
 - This Mac has two `gh` accounts; run `gh auth switch -u busrasuhaydar` before pushing. After a push check `gh run list`; if no run started, `gh workflow run deploy.yml`.
 
@@ -105,21 +105,20 @@ English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase 
 - Glass: see "Crystal glass — CURRENT state"; off-screen slabs are skipped (they drew stray lines). Speed: DPR cap 1.25 touch / 1.5 desktop, no idle light drift, fewer petals/sparks.
 - Project cards (`data-fx-key=pj:<id>`) take part in free placement like Home boxes.
 
-## Crystal glass & typography — CURRENT state (v14, published)
-Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are overridden layers.
-- Liquid glass optics (`LIQUID` + `BLUR` in `shaders.ts`, adapted from iyinchao/liquid-glass-studio, MIT): Snell lens on the thick edge, background gaussian-blurred once per picture (`bakeBlur` in `scene.ts`), Fresnel + two-sided OKLab glare, no dispersion. v16 (owner's reference art, replaces v15): `crystalFrame` in shaders.ts draws the double pearl-chrome rim; crystal flowers/icons cut from the reference are `public/crystal/*.png` used as box backgrounds; headings Great Vibes.
-- Box body: `BOX` shader in `src/crystal/shaders.ts` (`measureBoxes` in `scene.ts`; add new box classes to `BOXES` AND crystal.css). Rim: `boxGlass.ts` (`--xg-*`, `html.xg`). Boxes have 10px transparent top/bottom borders; free boxes grow up to 240px (`paintFree`). Notebook frames: `GLASS` shader. Page-turn panes follow paper (`crystal.hold/fold`, `.main.pf-ctx`). WebGL canvas inside `#root`.
-- Headings Dancing Script (`--f-hand`), jewel hues via `titleHues.ts` (`data-hue`), 3D chrome, equal h2. Body Figtree 600, near-black. Buttons raised chrome pills, primary ruby.
-- Home order: now → plan·todo → routines·note → week → upcoming·month → ideas·projects → art·social.
+## Crystal glass & typography — CURRENT state (v23, published)
+Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are overridden layers (v16–v23 use long `html.xg.xg…` selectors: a new rule needs more `.xg` than the last block, currently > 82).
+- Optics in `src/crystal/shaders.ts` (`LIQUID`, adapted from iyinchao/liquid-glass-studio, MIT): Snell lens, `crystalFrame` (double pearl-chrome rim), `crystalGlints` (corner bloom + star glints). Background blurred once per picture (`BLUR`, `bakeBlur` in `scene.ts`). `BOX` draws every page box (`BOXES` list in `scene.ts` AND crystal.css), `GLASS` draws the notebook frames.
+- Owner's reference art: crystal flowers/icons cut from it are `public/crystal/*.png` (box corner backgrounds, ring flower, binding flower). Headings Great Vibes pearl chrome, body Figtree, near-black ink; pastel glass pill buttons (Task / Daily plan pink, Idea cream).
+- Home hero: two-line date (`.d1`, `.d2`), weather+time capsule right of the `.d2` line (below it on phones), large art window in the right column (~33%), kept clear of the rim. The hero hugs its content in free layout (`paintFree` in `freeform.tsx`); every free box grows to its content and pushes the ones below.
+- WebGL canvas inside `#root`; page-turn panes follow paper (`crystal.hold/fold`).
 
 **User verdicts (do not undo)**
-- Home hero: weather+time capsule on the right of the "30, 2026" line; art window large (right column ~33%) and clear of the glass rim; phone window never touches the rim. Nothing may overlap or touch.
-- Boxes never overlap or cut text (paintFree grows boxes, also in edit mode). Ring flower = behind the 3rd ring's wire with its right side hidden in the binding (threaded look, loved). Date lettering stays modest (rejected: huge date). Keep the crystal flower on the middle chrome ring and the small one low on the binding (`.cb-spine` pseudo-elements).
-- Keep the whole notebook (cover, page, spine, chrome rings, lock) and the v16 chrome frame: removing the outer frames to mimic the reference was rejected.
-- Preview: port 5176 may be served by `~/Desktop/6journalsu`; use launch config `journal-5186` for this folder.
-- Always a crystal notebook: crystal glass + ultra-realistic chrome, 3D, readable, not tiring. Never opaque/white faces or dashboard-minimal.
-- Rejected: frosted or pearl faces, thin titles, content spilling out of boxes, oversized "Overdue" title.
-- Never CSS `backdrop-filter` inside `.main`. No looping animations on boxes (frame light only).
-- No rainbow dispersion, no thin dark lines (keep `length(g)` guard), no milky oval in top bar. Numbers never white; calendar events solid with firm grid lines.
+- Always a crystal notebook: cover, page, spine, chrome rings, lock, crystal glass + realistic chrome frames. Removing outer frames or painting boxes without chrome was rejected.
+- Nothing may overlap, touch or be cut off (check 375px, ~1160px, ~1570px and edit mode).
+- Ring flower = behind the 3rd ring's wire with its right side hidden in the binding (threaded look, loved) plus a small flower low on the binding.
+- Date lettering stays modest (huge date rejected). Weather/time elegant, beside the date. Art window large, never touching the glass.
+- Notification panel must stay fully on screen and readable.
+- Rejected: frosted/opaque faces, thin titles, rainbow dispersion, thin dark lines, milky oval in top bar. Never CSS `backdrop-filter` inside `.main`; no looping animations on boxes.
+- Goal: look as close as possible to the owner's reference image (pink flower background = owner's own upload).
 
-**Not tested**: real iPad, popups, project pages with v14, rim light frame rate.
+**Not tested**: real iPad, popups other than notifications, project and other inner pages with v16–v23.
