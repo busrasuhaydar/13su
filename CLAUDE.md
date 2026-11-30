@@ -3,15 +3,13 @@
 English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`, crystal/WebGL theme in `src/crystal/`. Dev port **5176** (launch config `notion-plus`; `journal-5186` is the spare when 5176 is taken by an older folder). Folder `~/Desktop/4sujournall` (continues from `~/Desktop/4magical journal` → `3su.journal` → `su magical journal2`; Turkish original: `~/Desktop/Su Kristal Defter`).
 
 ## ⚠️ Token economy (MANDATORY — read first)
-- Spend as few tokens as possible. Every tool call, screenshot and paragraph must earn its place.
-- Do NOT re-read files you already have; grep for the exact lines you need. Never dump whole files or long logs.
-- Make edits in ONE batched script per round, not many small calls. Type-check once at the end of a round.
-- Screenshots only to verify a visible result, at scale 0.5–0.6; never several of the same screen.
-- Do not explore or investigate beyond what the request needs. Do not narrate options you won't take.
-- Replies to the user: short and in Turkish; list what changed and what is unverified — nothing else.
+- One task per chat: when a task is done, tell the user to start a NEW chat (long histories are the main cost). Never fork a long chat.
+- Do NOT re-read files; grep exact lines. Never open `public/collections.json`, `public/nft/`, `package-lock.json`, `node_modules/`, `ios/build/`; never dump long files or logs.
+- Edit in ONE batched script per round; type-check once. Screenshots only for a visible result, scale 0.5, never repeated.
+- No exploring beyond the request. Reply in Turkish, short: what changed, what is unverified.
 
 ## Repos & deploy
-- Current public app: repo `busrasuhaydar/4sujournall` (remote `origin`, local `main`). Live: https://busrasuhaydar.github.io/4sujournall/. Previous: `3su.journal` (remote `journal3su`), `su-magical-journal3` (`journal3`), `su-magical-journal2` (`journal2`). Older repos su-magical-journal-studio / -pro belong to an older folder.
+- Current public app: repo `busrasuhaydar/5sujournall` (remote `origin`, local `main`). Live: https://busrasuhaydar.github.io/5sujournall/. Previous: `4sujournall` (remote `journal4`), `3su.journal` (remote `journal3su`), `su-magical-journal3` (`journal3`), `su-magical-journal2` (`journal2`). Older repos su-magical-journal-studio / -pro belong to an older folder.
 - GitHub Pages: `https://busrasuhaydar.github.io/<repo>/`, workflow `deploy.yml`; Vite base comes from the repo name. `.env` is committed and holds only the Supabase URL + anon key (never add secrets).
 - This Mac has two `gh` accounts; run `gh auth switch -u busrasuhaydar` before pushing. After a push check `gh run list`; if no run started, `gh workflow run deploy.yml`.
 
@@ -107,24 +105,17 @@ English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase 
 - Glass: see "Crystal glass — CURRENT state"; off-screen slabs are skipped (they drew stray lines). Speed: DPR cap 1.25 touch / 1.5 desktop, no idle light drift, fewer petals/sparks.
 - Project cards (`data-fx-key=pj:<id>`) take part in free placement like Home boxes.
 
-## Crystal glass & typography — CURRENT state (v14, Nov 30 2026, published)
-Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks (v4–v13) are overridden layers.
-
-**How it is built**
-- Box body (live): `BOX` shader in `src/crystal/shaders.ts`, one scissored quad per box (`measureBoxes` in `scene.ts`): thick bevel that bends the picture, light smooth soft-focus behind words, polished liquid-chrome rim bands. Element list = `BOXES` selector; add new box classes there AND in crystal.css.
-- Box rim (static): `src/crystal/boxGlass.ts` bakes one slab → 8 CSS background slices (`--xg-*`, `html.xg`). CSS adds double crystal edge + slab thickness shadows.
-- Boxes have 10px transparent top/bottom borders so content is clipped inside the rim. Free-layout boxes grow up to 240px to fit content (`paintFree`), boxes underneath move down.
-- Notebook frames (`GLASS` shader: cover/left/page): thick, bend the picture on the edge only, chrome double line; slow travelling rim light on `.cb-left::after` / `.cb-right::after`.
-- Page turn: panes follow the paper (`crystal.hold` / `crystal.fold`, `uCut`); section copies wrapped in `.main.pf-ctx`.
-- Headings: Dancing Script (`--f-hand`), one jewel colour each (`titleHues.ts` → `data-hue`, vars `--hl/--hm/--hd`), 3D chrome via background-clip text + drop-shadows; all h2 equal size; `.qn-l` is a title, `.nn-kind` (Overdue) a small ruby badge. "What should I do now?" stays on one line (container query).
-- Buttons: raised chrome-rimmed pills, primary = ruby. Body font Figtree 600, near-black ink with white halo.
-- Home default order: now (full) → plan · todo → routines · note → week (full) → upcoming · month → ideas · projects → art · social.
-- WebGL canvas lives inside `#root`.
+## Crystal glass & typography — CURRENT state (v14, published)
+Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are overridden layers.
+- Liquid glass optics (`LIQUID` + `BLUR` in `shaders.ts`, adapted from iyinchao/liquid-glass-studio, MIT): Snell lens on the thick edge, background gaussian-blurred once per picture (`bakeBlur` in `scene.ts`), Fresnel + two-sided OKLab glare, no dispersion. v16 (owner's reference art, replaces v15): `crystalFrame` in shaders.ts draws the double pearl-chrome rim; crystal flowers/icons cut from the reference are `public/crystal/*.png` used as box backgrounds; headings Great Vibes.
+- Box body: `BOX` shader in `src/crystal/shaders.ts` (`measureBoxes` in `scene.ts`; add new box classes to `BOXES` AND crystal.css). Rim: `boxGlass.ts` (`--xg-*`, `html.xg`). Boxes have 10px transparent top/bottom borders; free boxes grow up to 240px (`paintFree`). Notebook frames: `GLASS` shader. Page-turn panes follow paper (`crystal.hold/fold`, `.main.pf-ctx`). WebGL canvas inside `#root`.
+- Headings Dancing Script (`--f-hand`), jewel hues via `titleHues.ts` (`data-hue`), 3D chrome, equal h2. Body Figtree 600, near-black. Buttons raised chrome pills, primary ruby.
+- Home order: now → plan·todo → routines·note → week → upcoming·month → ideas·projects → art·social.
 
 **User verdicts (do not undo)**
-- Always a crystal notebook: crystal glass + ultra-realistic chrome, 3D, readable at first sight, not tiring. Never opaque or white faces, never a dashboard-minimal look.
-- Rejected: v8 frosted face, v11 pale pearl face, thin/unreadable titles, content spilling out of boxes, an oversized "Overdue" title.
-- Never CSS `backdrop-filter` inside `.main`. No looping animations on page boxes (the notebook frame light is the allowed one).
-- No rainbow dispersion, no thin dark lines (keep the `length(g)` guard), no milky oval in the top bar. Numbers never white; calendar events solid colours with firm grid lines.
+- Always a crystal notebook: crystal glass + ultra-realistic chrome, 3D, readable, not tiring. Never opaque/white faces or dashboard-minimal.
+- Rejected: frosted or pearl faces, thin titles, content spilling out of boxes, oversized "Overdue" title.
+- Never CSS `backdrop-filter` inside `.main`. No looping animations on boxes (frame light only).
+- No rainbow dispersion, no thin dark lines (keep `length(g)` guard), no milky oval in top bar. Numbers never white; calendar events solid with firm grid lines.
 
-**Not tested**: real iPad (speed, scroll jitter), popups, project pages with v14, effect of the rim light on frame rate.
+**Not tested**: real iPad, popups, project pages with v14, rim light frame rate.

@@ -29,13 +29,8 @@ void main() {
   env = mix(env, vec3(.45, .88, 1.), rt * .12);
   env += vec3(1.) * g1(rf.y + .62, .13) + vec3(1., .93, .97) * g1(rf.y - .8, .16) * .7;
   over(env, fres * .42 * step(e, B));
-  // thickness: a soft shade band that separates the two glass surfaces
-  over(vec3(.36, .24, .52), g1(e - B * .46, 2.6) * (.03 + .05 * bot));
-  // a soft second reflection inside the bevel (clear glass, no colour splitting)
-  over(vec3(1., .97, .99), g1(e - B * .72, 1.7) * (.04 + .08 * top));
-  // inner surface edge: bright caustic line with a fine shadow beside it
-  over(vec3(.30, .20, .46), g1(e - B - 1.5, .9) * .07);
-  over(vec3(1.), g1(e - B, .75) * (.18 + .34 * top + .22 * bot));
+  // one soft inner light line (the lens, body and glare come from the live shader in shaders.ts)
+  over(vec3(1.), g1(e - B, 1.1) * (.08 + .16 * top + .1 * bot));
   // light gathered inside the lower lip
   over(vec3(1., .95, .98), exp(-max(e - B, 0.) / 5.) * step(B, e) * smoothstep(23., 17., e) * (.14 * bot + .04 * top));
   // key light (top left) and bounce light (bottom right)

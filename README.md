@@ -18,14 +18,11 @@ Live: https://busrasuhaydar.github.io/su-journal-notion-plus/
 - `⋯ More` on every page and record (pages, projects, opportunities, ideas, tasks, contacts, artworks, events): copy link, duplicate, move to…, favorite, save as template
 - Your own templates for nine kinds: journal day, page, project, opportunity, idea, task, contact, artwork, event, each with your own free-text type (category). New template can be started from anywhere (sidebar, any “From template” picker, the add menu, Settings) and designed in the real editor
 - Starred journal template fills every new journal day automatically
-- Details: `docs/TEMPLATES.md` · changes: `docs/CHANGELOG.md`
+- Details: `docs/TEMPLATES.md`
 
 ## Development
 - Dev: `npm run dev` (port 5176) · Check: `npx tsc -p tsconfig.json` · Build: `npm run build`
 - Node: `export PATH="$HOME/.local/node/bin:$HOME/.local/bin:$PATH"`
 - Project notes: `CLAUDE.md`
-
-## Publishing a copy
-`scripts/publish-surreal-journal1.sh` copies this project to `~/Desktop/Surreal Magical Journal1`, creates a new public repo on each GitHub account (`busrasuhaydar`, `justbusrasu`), pushes, and enables GitHub Pages. It needs the `gh` CLI signed in to both accounts.
 
 Database: apply `supabase/migrations/0022_templates.sql` once (Supabase SQL editor) so your own templates can be saved. Built-in templates work without it.

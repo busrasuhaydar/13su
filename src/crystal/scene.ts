@@ -2,7 +2,7 @@
 // DOM'daki [data-glass] öğelerinin konumları her karede ölçülür ve shader'a cam levha olarak verilir.
 // Arkaplan: public/arkaplan.webp bir kez dokuya yüklenir ("cover"; mobilde şatoya odaklı). Cam geçişi ≤30 fps (mobilde 24),
 // sekme gizliyken durur, "hareketi azalt" ve sade modda yalnızca değişiklik olunca tek kare çizilir. WebGL2 yoksa html.no-gl → CSS cam + CSS arkaplan.
-import { BOX, GLASS, MAX_SLABS, VERT } from './shaders';
+import { BLUR, BOX, GLASS, MAX_SLABS, VERT } from './shaders';
 import { getPref } from '../lib/prefs';
 
 // Görselde şatonun yeri (0..1, sol üst köken): gövde x 0.67–0.95, taban y≈0.62
@@ -67,8 +67,8 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   setFocus();
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) { document.documentElement.classList.add('no-gl'); return () => {}; }
-  let glassP: WebGLProgram, boxP: WebGLProgram;
-  try { glassP = program(gl, GLASS); boxP = program(gl, BOX); } catch (e) {
+  let glassP: WebGLProgram, boxP: WebGLProgram, blurP: WebGLProgram;
+  try { glassP = program(gl, GLASS); boxP = program(gl, BOX); blurP = program(gl, BLUR); } catch (e) {
     console.warn('Crystal shader failed to compile', e); document.documentElement.classList.add('no-gl'); return () => {};
   }
   document.documentElement.classList.add('gl');
@@ -81,13 +81,36 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   // arkaplan görseli: yüklenene kadar CSS arkaplanı (aynı görsel) görünür
   const tex = gl.createTexture()!;
   let loaded = false, imgW = 1672, imgH = 941;
+  // the liquid body of the glass: the picture blurred once per background (two gaussian passes), free afterwards
+  const blurTex = gl.createTexture()!, blurTmp = gl.createTexture()!, fbo = gl.createFramebuffer()!;
+  function bakeBlur() {
+    const g = gl!, w = Math.min(imgW, 800), h = Math.max(1, Math.round((w * imgH) / imgW));
+    g.useProgram(blurP);
+    g.activeTexture(g.TEXTURE0);
+    g.uniform1i(g.getUniformLocation(blurP, 'uSrc'), 0);
+    g.uniform2f(g.getUniformLocation(blurP, 'uSize'), w, h);
+    const step = g.getUniformLocation(blurP, 'uStep'), lod = g.getUniformLocation(blurP, 'uSrcLod');
+    for (const t of [blurTmp, blurTex]) {
+      g.bindTexture(g.TEXTURE_2D, t);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+      for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
+    }
+    g.bindFramebuffer(g.FRAMEBUFFER, fbo); g.viewport(0, 0, w, h);
+    for (const [from, to, sx, sy, l] of [[tex, blurTmp, 1 / w, 0, Math.log2(imgW / w)], [blurTmp, blurTex, 0, 1 / h, 0]] as const) {
+      g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, to, 0);
+      g.bindTexture(g.TEXTURE_2D, from);
+      g.uniform2f(step, sx, sy); g.uniform1f(lod, l);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+    }
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+  }
   const U = (p: WebGLProgram, n: string) => gl.getUniformLocation(p, n);
   const gu = {
-    sky: U(glassP, 'uSky'), view: U(glassP, 'uView'), img: U(glassP, 'uImg'), lod: U(glassP, 'uLod'), bgLod: U(glassP, 'uBgLod'), res: U(glassP, 'uRes'), dpr: U(glassP, 'uDpr'), time: U(glassP, 'uTime'), light: U(glassP, 'uLight'), count: U(glassP, 'uCount'),
+    sky: U(glassP, 'uSky'), blur: U(glassP, 'uBlur'), view: U(glassP, 'uView'), img: U(glassP, 'uImg'), lod: U(glassP, 'uLod'), bgLod: U(glassP, 'uBgLod'), res: U(glassP, 'uRes'), dpr: U(glassP, 'uDpr'), time: U(glassP, 'uTime'), light: U(glassP, 'uLight'), count: U(glassP, 'uCount'),
     rect: U(glassP, 'uRect'), shape: U(glassP, 'uShape'), opt: U(glassP, 'uOpt'), map: U(glassP, 'uMap'), clip: U(glassP, 'uClip'), turn: U(glassP, 'uTurn'),
   };
   const bu = {
-    sky: U(boxP, 'uSky'), view: U(boxP, 'uView'), img: U(boxP, 'uImg'), bgLod: U(boxP, 'uBgLod'), res: U(boxP, 'uRes'), dpr: U(boxP, 'uDpr'), box: U(boxP, 'uBox'), rad: U(boxP, 'uRad'), cut: U(boxP, 'uCut'),
+    sky: U(boxP, 'uSky'), blur: U(boxP, 'uBlur'), view: U(boxP, 'uView'), img: U(boxP, 'uImg'), bgLod: U(boxP, 'uBgLod'), res: U(boxP, 'uRes'), dpr: U(boxP, 'uDpr'), box: U(boxP, 'uBox'), rad: U(boxP, 'uRad'), cut: U(boxP, 'uCut'),
   };
   // keep in step with the selectors of "Crystal v7" at the end of crystal.css
   const BOXES = '.main :is(.glass.panel, .cr-hero, .card, .kcard, .opp-card, .page-card, .nft-card, .pcard, .proj-card, input.input, textarea.textarea, select.select, .routine, .idea-it, .now-card, .task-row, .aotd, .ha-quote, .stat, .fu-row, .tpl-row, .look-it, .def-box, .auto-build, .bk-drive, .acct-danger, .dropzone, .file-card, .bk-row, .month-grid)';
@@ -172,6 +195,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
     g.generateMipmap(g.TEXTURE_2D);
+    bakeBlur();
     loaded = true; lastGood = curBg; calmSig = ''; layout(); wake();
   };
   // a broken custom URL (e.g. an expired link) never replaces a picture that is already showing; castle only if nothing loaded yet
@@ -263,6 +287,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     } else calmSig = '';
     g.viewport(0, 0, W, H);
     g.useProgram(glassP);
+    g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, blurTex); g.uniform1i(gu.blur, 1);
     g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, tex); g.uniform1i(gu.sky, 0);
     g.uniform2f(gu.view, viewW, viewH); g.uniform4f(gu.img, cs.sx, cs.sy, cs.ox, cs.oy); g.uniform1f(gu.lod, lodK); g.uniform1f(gu.bgLod, bgLod);
     g.uniform2f(gu.res, W, H); g.uniform1f(gu.dpr, dpr); g.uniform1f(gu.time, still ? 12 : t);
@@ -272,7 +297,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     g.drawArrays(g.TRIANGLES, 0, 3);
     if (boxes.length) {
       g.useProgram(boxP);
-      g.uniform1i(bu.sky, 0); g.uniform2f(bu.view, viewW, viewH); g.uniform4f(bu.img, cs.sx, cs.sy, cs.ox, cs.oy); g.uniform1f(bu.bgLod, bgLod);
+      g.uniform1i(bu.sky, 0); g.uniform1i(bu.blur, 1); g.uniform2f(bu.view, viewW, viewH); g.uniform4f(bu.img, cs.sx, cs.sy, cs.ox, cs.oy); g.uniform1f(bu.bgLod, bgLod);
       g.uniform2f(bu.res, W, H); g.uniform1f(bu.dpr, dpr);
       g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.enable(g.SCISSOR_TEST);
       for (const s of boxes) {

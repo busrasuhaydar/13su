@@ -316,7 +316,7 @@ function TodoList() {
   if (!hp.visible('todo')) return null;
   return (
     <section className="glass panel">
-      <div className="panel-head"><h2>{hp.title('todo', 'To-dos')}</h2><span className="count">{open.length}</span></div>
+      <div className="panel-head"><h2 data-ico="check">{hp.title('todo', 'To-dos')}</h2><span className="count">{open.length}</span></div>
       <form className="row" style={{ flexWrap: 'nowrap', marginBottom: 10 }} onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input id="todo-add" className="input" value={t} onChange={(e) => setT(e.target.value)} placeholder="New to-do… (Enter)" />
         <button type="submit" className="btn btn-primary icon-btn" aria-label="Add"><Plus size={16} /></button>
@@ -492,7 +492,7 @@ function Routines() {
   }
   return (
     <section className="glass panel">
-      <div className="panel-head"><h2>{hp.title('routines', 'Reminders')}</h2><span className="row" style={{ gap: 6 }}><span className="count">{rows.length}</span><button type="button" className="btn btn-primary btn-sm" onClick={() => setAdding((v) => !v)}><Plus size={14} />Add</button></span></div>
+      <div className="panel-head"><h2 data-ico="bell">{hp.title('routines', 'Reminders')}</h2><span className="row" style={{ gap: 6 }}><span className="count">{rows.length}</span><button type="button" className="btn btn-primary btn-sm" onClick={() => setAdding((v) => !v)}><Plus size={14} />Add</button></span></div>
       {adding && (
         <div className="card" style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
           <input id="rm-title" className="input" autoFocus placeholder="e.g. Take vitamin D, pay the bill, call Ayşe" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} />
