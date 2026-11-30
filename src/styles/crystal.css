@@ -3261,3 +3261,65 @@ html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.
 @media (min-width: 1100px) {
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-left .cr-nav a > svg { background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 42%) padding-box, linear-gradient(150deg, var(--g1), var(--g2) 55%, var(--g3)) padding-box, linear-gradient(180deg, #fff, #9a8fc0 55%, #fff) border-box !important; stroke-width: 2.5; filter: saturate(1.15) drop-shadow(0 2px 2px rgba(45,5,65,.35)) !important; }
 }
+
+/* ═══ v20: nothing overlaps - titles, pills and flowers each have their own room ═══ */
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-main { min-width: 0; }
+@media (min-width: 761px) {
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-chips { position: static; margin: 10px 0 0 auto; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-date { min-width: 0; font-size: min(calc(82px * var(--ts, 1)), 6.6cqi) !important; }
+}
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main :is(h2, .qn-l) { max-width: 100%; overflow-wrap: anywhere; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .panel-head { flex-wrap: wrap; row-gap: 8px; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .home-grid .routine > div { flex: 1 1 160px; min-width: 0; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .home-grid .routine { flex-wrap: wrap; }
+/* more crystal flowers, each in reserved space so it never lies under words */
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero { background: none !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-art { padding-bottom: 82px; background: url('/crystal/flower5.png') center bottom / 104px no-repeat; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-art::after { top: -18px; right: -18px; width: 108px; height: 118px; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .glass.panel.qn { background-size: 124px !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .glass.panel.qn .qn-l { padding-right: 126px; min-height: 64px; display: flex; align-items: center; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .glass.panel.now-next { background-size: 150px !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .glass.panel.now-next :is(.nn-body, .panel-head) { padding-right: 150px; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .home-grid .glass.panel:has([data-ico="bell"]) { padding-bottom: 78px !important; background: url('/crystal/flower2.png') right 8px bottom 6px / 72px no-repeat !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .home-grid .glass.panel:has([data-ico="check"]) { padding-bottom: 86px !important; background: url('/crystal/flower1.png') right 8px bottom 6px / 84px no-repeat !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .home-grid .glass.panel:not(.qn, .now-next):not(:has([data-ico])) { padding-bottom: 66px !important; background: url('/crystal/flower3.png') right 8px bottom 6px / 80px no-repeat !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-left { background: none !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-left .cr-who { position: relative; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-left .cr-medal { position: relative; overflow: visible; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-left .cr-medal::after { content: ""; position: absolute; left: -14px; bottom: -12px; width: 48px; height: 50px; background: url('/crystal/flower1.png') center / contain no-repeat; pointer-events: none; }
+@media (max-width: 760px) {
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-art { padding-bottom: 0; background: none; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-art::after { top: -12px; right: -10px; width: 62px; height: 68px; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .glass.panel.qn { background-size: 74px !important; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .glass.panel.qn .qn-l { padding-right: 74px; min-height: 44px; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .glass.panel.now-next { padding-bottom: 80px !important; background-size: 92px !important; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .glass.panel.now-next :is(.nn-body, .panel-head) { padding-right: 0; }
+}
+@media (min-width: 761px) {
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-top .cr-date { flex: 0 0 auto; width: max-content; max-width: 100%; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-top .cr-date { font-size: min(calc(80px * var(--ts, 1)), 6cqi) !important; }
+}
+@media (min-width: 761px) {
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-top .cr-date { font-size: min(calc(78px * var(--ts, 1)), 5.6cqi) !important; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-chips { flex: 0 0 auto; margin-top: 6px; }
+}
+/* v20: no hidden words - cards show their whole content */
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .home-grid .glass.panel, html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main.fx-free .fx-abs > .glass.panel, html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main.fx-free .fx-abs .glass.panel { max-height: none !important; }
+
+/* v20: the crystal flower threaded on a chrome ring */
+@media (min-width: 761px) {
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-spine { overflow: visible !important; z-index: 5; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-spine > i { position: relative; overflow: visible !important; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-spine > i:nth-child(3)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 74px; height: 80px; transform: translate(-82%, -54%); background: url('/crystal/flower2.png') center / contain no-repeat; pointer-events: none; z-index: 6; filter: drop-shadow(0 5px 6px rgba(40,5,55,.4)); }
+}
+/* the hero never lets its buttons run under the art window */
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-main { min-width: 0; overflow: visible; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .qa { max-width: 100%; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .qa > * { flex: 0 0 auto; }
+/* the ring flower exactly as before: small, resting on the middle ring, with its little sister low on the binding */
+@media (min-width: 761px) {
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-spine { position: relative; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-spine > i:nth-child(3)::after { width: 56px; height: 62px; transform: translate(-88%, -50%); }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .cb-spine::after { content: "" !important; display: block !important; position: absolute; left: -44px; bottom: 14px; width: 62px; height: 70px; background: url('/crystal/flower1.png') center / contain no-repeat; pointer-events: none; z-index: 6; filter: drop-shadow(0 5px 6px rgba(40,5,55,.4)); }
+}
