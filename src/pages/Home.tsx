@@ -221,7 +221,7 @@ export default function Home() {
       <PresetBar editing={edit.on} />
       <section className="glass hero cr-hero">
         <div className="hero-main">
-          <div className="hero-top"><h1 className="cr-date">{formatLong(today)}</h1>
+          <div className="hero-top"><h1 className="cr-date">{(() => { const [, a, b] = formatLong(today).match(/^(.*) (\d+, \d+)$/)!; return <><span className="d1">{a}</span> <span className="d2">{b}</span></>; })()}</h1>
           <div className="hero-chips">
             {w ? (
               <div className="wchip" title={w.tip}>

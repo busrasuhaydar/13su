@@ -234,6 +234,8 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
       if (n >= MAX_SLABS) break;
       const k = KINDS[el.dataset.glass!];
       if (!k) continue;
+      // the reference look has no outer cover, page or binding bar: only the side pane and the cards are glass
+      if (el.matches('.cb-book, .cb-spine, .cb-right')) continue;
       // dokunmatikte kayan içerikteki cam (ör. ana sayfa penceresi) CSS ile çizilir: iOS kaydırması JS'ten önde gider, WebGL levha titrerdi
       if (coarse && el.closest('.cb-scroll')) { if (!el.classList.contains('css-glass')) el.classList.add('css-glass'); continue; }
       const b = el.getBoundingClientRect();
