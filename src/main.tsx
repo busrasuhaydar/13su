@@ -62,6 +62,11 @@ const TrashPage = lazy(() => import('./pages/Library').then((m) => ({ default: m
 import { todayKey } from './lib/dates';
 import { CAL } from './lib/defs';
 import { LegacyRedirect } from './lib/legacyRoutes';
+import { bakeBoxGlass } from './crystal/boxGlass';
+import { paintTitles } from './crystal/titleHues';
+
+bakeBoxGlass();
+paintTitles();
 function CalendarDefault() { return <Navigate to={`/calendar/${CAL.view}`} replace />; }
 
 function CrystalCanvas() {

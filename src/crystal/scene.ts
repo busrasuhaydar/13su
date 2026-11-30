@@ -2,7 +2,7 @@
 // DOM'daki [data-glass] öğelerinin konumları her karede ölçülür ve shader'a cam levha olarak verilir.
 // Arkaplan: public/arkaplan.webp bir kez dokuya yüklenir ("cover"; mobilde şatoya odaklı). Cam geçişi ≤30 fps (mobilde 24),
 // sekme gizliyken durur, "hareketi azalt" ve sade modda yalnızca değişiklik olunca tek kare çizilir. WebGL2 yoksa html.no-gl → CSS cam + CSS arkaplan.
-import { GLASS, MAX_SLABS, VERT } from './shaders';
+import { BOX, GLASS, MAX_SLABS, VERT } from './shaders';
 import { getPref } from '../lib/prefs';
 
 // Görselde şatonun yeri (0..1, sol üst köken): gövde x 0.67–0.95, taban y≈0.62
@@ -14,20 +14,29 @@ const focusX = (va: number) => { if (custom) return 0.5; const t = Math.min(Math
 
 type Kind = { r: number; bevel: number; frost: number; milk: number; thick: number; shadow: number; rim: number; irid: number };
 const KINDS: Record<string, Kind> = {
-  cover: { r: 34, bevel: 22, frost: 0.7, milk: 0.06, thick: 26, shadow: 1, rim: 1, irid: 0.8 },
-  page: { r: 24, bevel: 12, frost: 0.55, milk: 0.17, thick: 14, shadow: 0.45, rim: 0.75, irid: 0.5 },
-  left: { r: 24, bevel: 12, frost: 0.55, milk: 0.17, thick: 14, shadow: 0.45, rim: 0.75, irid: 0.6 },
-  spine: { r: 14, bevel: 9, frost: 0.8, milk: 0.3, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
-  dock: { r: 30, bevel: 14, frost: 0.6, milk: 0.12, thick: 18, shadow: 0.9, rim: 1, irid: 0.7 },
+  cover: { r: 34, bevel: 30, frost: 0.05, milk: 0.01, thick: 34, shadow: 1, rim: 1.35, irid: 0.8 },
+  page: { r: 26, bevel: 22, frost: 0.06, milk: 0.025, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.5 },
+  left: { r: 26, bevel: 22, frost: 0.3, milk: 0.15, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.6 },
+  spine: { r: 14, bevel: 9, frost: 0.2, milk: 0.08, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
+  dock: { r: 30, bevel: 14, frost: 0.25, milk: 0.08, thick: 18, shadow: 0.9, rim: 1, irid: 0.7 },
   bar: { r: 22, bevel: 10, frost: 0, milk: 0, thick: 12, shadow: 0, rim: 0.8, irid: 0.6 },
-  box: { r: 22, bevel: 9, frost: 0.45, milk: 0.1, thick: 16, shadow: 0, rim: 0.95, irid: 0.8 },
+  box: { r: 22, bevel: 9, frost: 0.1, milk: 0.03, thick: 16, shadow: 0, rim: 0.95, irid: 0.8 },
   window: { r: 28, bevel: 14, frost: 0, milk: 0, thick: 22, shadow: 0, rim: 1, irid: 0.9 },
 };
 
 export const crystal = {
   turning: false,
-  /** page turn running: keep the glass drawing every frame */
-  hold(on: boolean) { this.turning = on; poke(); },
+  /** page turn: the live page being replaced, whichever element lies under the sheet, and the fold line (screen px + normal) */
+  live: null as Element | null,
+  under: null as Element | null,
+  cut: null as [number, number, number] | null,
+  /** page turn running: the glass follows the paper, so no pane ever vanishes or pops back */
+  hold(on: boolean, live: Element | null = null) { this.turning = on; this.live = live; this.under = null; this.cut = null; redraw(); },
+  /** called for every step of the fold, in the same frame as the paper moves */
+  fold(x: number, y: number, deg: number, under: Element | null) {
+    const a = (deg * Math.PI) / 180, nx = Math.cos(a), ny = Math.sin(a);
+    this.cut = [nx, ny, nx * x + ny * y]; this.under = under; redraw();
+  },
 };
 
 let wake = () => {};
@@ -35,7 +44,7 @@ let loadBg: (url: string | null) => void = () => {};
 let pendingBg: string | null | undefined;
 /** Arkaplan görselini değiştir (null = varsayılan şato). Sahne kurulmadan çağrılırsa bekletilir. */
 export function setBackground(url: string | null) { pendingBg = url; loadBg(url); }
-let poke = () => {};
+let redraw = () => {};
 
 function compile(gl: WebGL2RenderingContext, type: number, src: string) {
   const s = gl.createShader(type)!;
@@ -58,8 +67,8 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   setFocus();
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) { document.documentElement.classList.add('no-gl'); return () => {}; }
-  let glassP: WebGLProgram;
-  try { glassP = program(gl, GLASS); } catch (e) {
+  let glassP: WebGLProgram, boxP: WebGLProgram;
+  try { glassP = program(gl, GLASS); boxP = program(gl, BOX); } catch (e) {
     console.warn('Crystal shader failed to compile', e); document.documentElement.classList.add('no-gl'); return () => {};
   }
   document.documentElement.classList.add('gl');
@@ -77,6 +86,48 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     sky: U(glassP, 'uSky'), view: U(glassP, 'uView'), img: U(glassP, 'uImg'), lod: U(glassP, 'uLod'), bgLod: U(glassP, 'uBgLod'), res: U(glassP, 'uRes'), dpr: U(glassP, 'uDpr'), time: U(glassP, 'uTime'), light: U(glassP, 'uLight'), count: U(glassP, 'uCount'),
     rect: U(glassP, 'uRect'), shape: U(glassP, 'uShape'), opt: U(glassP, 'uOpt'), map: U(glassP, 'uMap'), clip: U(glassP, 'uClip'), turn: U(glassP, 'uTurn'),
   };
+  const bu = {
+    sky: U(boxP, 'uSky'), view: U(boxP, 'uView'), img: U(boxP, 'uImg'), bgLod: U(boxP, 'uBgLod'), res: U(boxP, 'uRes'), dpr: U(boxP, 'uDpr'), box: U(boxP, 'uBox'), rad: U(boxP, 'uRad'), cut: U(boxP, 'uCut'),
+  };
+  // keep in step with the selectors of "Crystal v7" at the end of crystal.css
+  const BOXES = '.main :is(.glass.panel, .cr-hero, .card, .kcard, .opp-card, .page-card, .nft-card, .pcard, .proj-card, input.input, textarea.textarea, select.select, .routine, .idea-it, .now-card, .task-row, .aotd, .ha-quote, .stat, .fu-row, .tpl-row, .look-it, .def-box, .auto-build, .bk-drive, .acct-danger, .dropzone, .file-card, .bk-row, .month-grid)';
+  type Slab = { x: number; y: number; w: number; h: number; r: number; cx0: number; cy0: number; cx1: number; cy1: number; side: number };
+  type Part = 'flat' | 'hold' | 'live' | null;
+  const partOf = (el: Element): Part => el.closest('.pf-flat') ? 'flat' : el.closest('.pf-hold') ? 'hold' : crystal.live?.contains(el) ? 'live' : null;
+  /** 0 = whole pane, 1 = flat side of the fold, -1 = uncovered side, null = not visible now */
+  const sideOf = (part: Part, holding: boolean): number | null => {
+    if (!crystal.turning || !part) return 0;
+    if (part === 'flat') return crystal.cut ? 1 : holding ? null : 0; // turning back, the sheet waits unseen over the old page
+    if (part === 'hold') return crystal.cut ? -1 : 0;
+    return crystal.cut && crystal.under === crystal.live ? -1 : null;
+  };
+  // speed: the element list and each radius are looked up once, and again only after the page changes
+  let boxEls: { el: HTMLElement; clip: Element[]; r: number; part: Part }[] | null = null;
+  let dirty = true; // the page changed: draw in the very next frame, so panes never lag behind their boxes
+  const clippers = (el: Element) => { const out: Element[] = []; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); if (p.classList.contains('cb-scroll')) break; } return out; };
+  /** every page box that is on screen, with the part of it that is visible inside the scroll area */
+  function measureBoxes(): Slab[] {
+    const fresh = !boxEls;
+    boxEls ??= [...document.querySelectorAll<HTMLElement>(BOXES)].map((el) => ({ el, clip: clippers(el), r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, part: partOf(el) }));
+    if (fresh) for (const { el } of boxEls) { ro.observe(el); const m = el.closest('.main'); if (m) ro.observe(m); }
+    const out: Slab[] = [], areas = new Map<Element, DOMRect>();
+    const holding = crystal.turning && boxEls.some((e) => e.part === 'hold' && e.el.isConnected);
+    for (const { el, clip, r, part } of boxEls) {
+      const side = sideOf(part, holding);
+      if (side === null || (part && el.style.visibility === 'hidden')) continue;
+      const b = el.getBoundingClientRect();
+      if (b.width < 8 || b.height < 8 || b.bottom < 0 || b.top > viewH) continue;
+      let cx0 = Math.max(0, b.left), cy0 = Math.max(0, b.top), cx1 = Math.min(viewW, b.right), cy1 = Math.min(viewH, b.bottom);
+      for (const c of clip) {
+        let k = areas.get(c); if (!k) areas.set(c, (k = c.getBoundingClientRect()));
+        cx0 = Math.max(cx0, k.left); cy0 = Math.max(cy0, k.top); cx1 = Math.min(cx1, k.right); cy1 = Math.min(cy1, k.bottom);
+      }
+      if (cx1 <= cx0 || cy1 <= cy0) continue;
+      out.push({ x: b.left, y: b.top, w: b.width, h: b.height, r, cx0, cy0, cx1, cy1, side });
+      if (out.length >= 240) break;
+    }
+    return out;
+  }
   const rects = new Float32Array(MAX_SLABS * 4), shapes = new Float32Array(MAX_SLABS * 4), opts = new Float32Array(MAX_SLABS * 4), maps = new Float32Array(MAX_SLABS * 4), clips = new Float32Array(MAX_SLABS * 4);
 
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -194,17 +245,19 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     const fps = coarse ? 24 : 30;
     // düzenleme modunda sahne donar: ışık ve parıltı durur, yalnız bir cam yer/boyut değiştirince aynı karede yeniden çizilir
     const calm = document.documentElement.classList.contains('editing');
-    if (!still && !force && !calm && !crystal.turning && now >= scrollUntil && now - lastFrame < 1000 / fps - 2) { raf = requestAnimationFrame(frame); return; }
+    if (!still && !force && !calm && !dirty && !crystal.turning && now >= scrollUntil && now - lastFrame < 1000 / fps - 2) { raf = requestAnimationFrame(frame); return; }
     lastFrame = now;
     if (!loaded) return;
+    dirty = false;
     if (!calm) { shownT = (now - t0) / 1000; light.x += (light.tx - light.x) * 0.12; light.y += (light.ty - light.y) * 0.12; }
     const t = shownT;
     // (no automatic light drift on touch screens: the glass rests when nothing moves → smooth, cool, long battery)
     const g = gl!;
     // cam
     const n = measure();
+    const boxes = measureBoxes();
     if (calm) {
-      const sig = `${n}|${W}x${H}|${curBg}|${rects.subarray(0, n * 4).join()}|${clips.subarray(0, n * 4).join()}|${maps.subarray(0, n * 4).join()}`;
+      const sig = `${boxes.map((s) => [s.x, s.y, s.w, s.h].join()).join(';')}|${n}|${W}x${H}|${curBg}|${rects.subarray(0, n * 4).join()}|${clips.subarray(0, n * 4).join()}|${maps.subarray(0, n * 4).join()}`;
       if (!force && sig === calmSig) { raf = requestAnimationFrame(frame); return; }
       calmSig = sig;
     } else calmSig = '';
@@ -217,25 +270,48 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     g.uniform4fv(gu.rect, rects); g.uniform4fv(gu.shape, shapes); g.uniform4fv(gu.opt, opts); g.uniform4fv(gu.map, maps); g.uniform4fv(gu.clip, clips);
     g.uniform4f(gu.turn, 0, 0, 1, 0);
     g.drawArrays(g.TRIANGLES, 0, 3);
+    if (boxes.length) {
+      g.useProgram(boxP);
+      g.uniform1i(bu.sky, 0); g.uniform2f(bu.view, viewW, viewH); g.uniform4f(bu.img, cs.sx, cs.sy, cs.ox, cs.oy); g.uniform1f(bu.bgLod, bgLod);
+      g.uniform2f(bu.res, W, H); g.uniform1f(bu.dpr, dpr);
+      g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.enable(g.SCISSOR_TEST);
+      for (const s of boxes) {
+        g.scissor(Math.floor(s.cx0 * dpr), Math.floor(H - s.cy1 * dpr), Math.ceil((s.cx1 - s.cx0) * dpr), Math.ceil((s.cy1 - s.cy0) * dpr));
+        g.uniform4f(bu.box, s.x, s.y, s.w, s.h); g.uniform1f(bu.rad, s.r);
+        const c = s.side ? crystal.cut! : null;
+        if (c) g.uniform3f(bu.cut, c[0] * s.side, c[1] * s.side, c[2] * s.side); else g.uniform3f(bu.cut, 0, 0, 1);
+        g.drawArrays(g.TRIANGLES, 0, 3);
+      }
+      g.disable(g.SCISSOR_TEST); g.disable(g.BLEND);
+    }
     if (!ready) { ready = true; requestAnimationFrame(() => document.documentElement.classList.add('gl-ready')); }
     const settling = Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.5;
     const active = performance.now() - lastInput < 2500;
     if (calm || (!still && active) || crystal.turning || settling) raf = requestAnimationFrame(frame);
   }
   wake = () => { if (!raf && running) raf = requestAnimationFrame(frame); };
-  poke = () => { lastInput = performance.now(); wake(); };
+  // draw now (not next frame): used by the page turn
+  redraw = () => {
+    lastInput = performance.now();
+    if (!loaded || !running || lost) return wake();
+    if (!crystal.cut) boxEls = null;
+    cancelAnimationFrame(raf); frame(lastInput, true); wake();
+  };
 
   // boyut değişince tuval silinir: aynı görevde hemen yeniden çiz (boş kare görünmesin)
-  const onResize = () => { resize(); if (loaded && running) { cancelAnimationFrame(raf); frame(performance.now(), true); } else wake(); };
+  const onResize = () => { boxEls = null; resize(); if (loaded && running) { cancelAnimationFrame(raf); frame(performance.now(), true); } else wake(); };
+  // a picture arriving can move boxes without resizing them
+  document.addEventListener('load', () => wake(), { capture: true });
   const onVis = () => { running = !document.hidden; if (running) wake(); };
   // düzen değişince (sayfa geçişi, menü açılması) yeniden ölç
   const ro = new ResizeObserver(() => wake());
-  const mo = new MutationObserver(() => { for (const el of document.querySelectorAll('[data-glass]')) ro.observe(el); wake(); });
+  const mo = new MutationObserver(() => { boxEls = null; dirty = true; for (const el of document.querySelectorAll('[data-glass]')) ro.observe(el); wake(); });
   mo.observe(document.body, { childList: true, subtree: true });
-  const modeObs = new MutationObserver(() => wake());
+  const modeObs = new MutationObserver(() => { boxEls = null; wake(); });
   modeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // kaydırırken kare hızı sınırı yok: cam levhalar DOM ile aynı karede ölçülür/çizilir (60 fps içerik, 30 fps cam titremesi olmaz)
-  const onScroll = () => { lastInput = performance.now(); scrollUntil = lastInput + 220; wake(); };
+  const onScroll = () => { lastInput = performance.now(); scrollUntil = lastInput + (coarse ? 900 : 220); wake(); };
+  if (coarse) document.addEventListener('touchmove', onScroll, { capture: true, passive: true });
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   addEventListener('resize', onResize);
   // tarayıcı menüsünden yakınlaştırma: devicePixelRatio değişince de tuvali yeniden kur
@@ -249,6 +325,6 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   return () => {
     running = false; cancelAnimationFrame(raf);
     removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); vv?.removeEventListener('resize', onResize);
-    document.removeEventListener('visibilitychange', onVis); document.removeEventListener('scroll', onScroll, true); ro.disconnect(); mo.disconnect(); modeObs.disconnect();
+    document.removeEventListener('visibilitychange', onVis); document.removeEventListener('scroll', onScroll, true); document.removeEventListener('touchmove', onScroll, true); ro.disconnect(); mo.disconnect(); modeObs.disconnect();
   };
 }

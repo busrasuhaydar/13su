@@ -234,10 +234,26 @@ function paintFree(main: HTMLElement, list: { el: HTMLElement; key: string; alt:
   main.querySelectorAll<HTMLElement>('.fx-abs').forEach((t) => { if (!keep.has(t)) { t.classList.remove('fx-abs'); ['--fx-l', '--fx-t', '--fx-wd', '--fx-ht'].forEach((v) => t.style.removeProperty(v)); } });
   items.forEach(({ t }) => { if (!t.classList.contains('fx-abs')) t.classList.add('fx-abs'); });
   const g = geom(main), top0 = freeTop(main, g.oy, gap);
+  // a box whose content is only a little taller than its saved height grows to show it all (long lists keep scrolling);
+  // the boxes below move down, so nothing overlaps and nothing is cut at the glass rim
+  const shown: FreeMap = { ...m };
+  if (!document.documentElement.classList.contains('editing')) {
+    const done: { x: number; w: number; end: number; newEnd: number }[] = [];
+    for (const it of items.filter((i) => m[i.key] && !i.hidden).sort((a, b) => m[a.key].y - m[b.key].y)) {
+      const v = m[it.key];
+      const box = it.t.matches('.glass.panel') ? it.t : it.t.querySelector<HTMLElement>(':scope > .glass.panel');
+      const need = box ? box.scrollHeight + box.offsetHeight - box.clientHeight : 0; // content + the glass rim
+      const h = need > v.h + 1 && need <= v.h + 240 ? need : v.h;
+      // only boxes really underneath move, by exactly as much as the one above them grew
+      const push = Math.max(0, ...done.filter((p) => p.end <= v.y + 1 && p.x < v.x + v.w - 0.005 && v.x < p.x + p.w - 0.005).map((p) => p.newEnd - p.end));
+      shown[it.key] = { ...v, y: v.y + push, h };
+      done.push({ x: v.x, w: v.w, end: v.y + v.h, newEnd: v.y + push + h });
+    }
+  }
   let maxB = 0;
-  Object.entries(m).forEach(([k, v]) => { if (items.some((i) => i.key === k && !i.hidden)) maxB = Math.max(maxB, v.y + v.h); });
+  Object.entries(shown).forEach(([k, v]) => { if (items.some((i) => i.key === k && !i.hidden)) maxB = Math.max(maxB, v.y + v.h); });
   for (const it of items) {
-    let v = m[it.key];
+    let v = shown[it.key];
     if (!v) { // a box that wasn't there when the layout was saved: full width, below everything (height measured once)
       let h = NATURAL_H.get(it.t);
       if (h === undefined) { setVar(it.t, '--fx-wd', `${g.W}px`); setVar(it.t, '--fx-ht', 'auto'); h = Math.max(MIN_H, it.t.offsetHeight); NATURAL_H.set(it.t, h); }

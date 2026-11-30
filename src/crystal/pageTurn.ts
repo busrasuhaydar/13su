@@ -179,6 +179,7 @@ function buildFold(frame: HTMLElement, leaf: HTMLElement, W: number, H: number, 
   el('pf-backpaper', flapIn);
   const crease = el('pf-crease', flapIn, `height:${2 * B}px`);
 
+  const at = frame.getBoundingClientRect();
   const f2 = (n: number) => n.toFixed(2);
   const line = (f: Frame, x: number) => `translate(${f2(f.mx)}px,${f2(f.my)}px) rotate(${f.a.toFixed(3)}deg) translate(${x}px,${-B}px)`;
   const apply = (f: Frame, showUnder = true) => {
@@ -195,6 +196,7 @@ function buildFold(frame: HTMLElement, leaf: HTMLElement, W: number, H: number, 
     crease.style.transform = line(f, 0);
     cast.style.transform = line(f, 0);
     cast.style.opacity = sh;
+    if (showUnder) crystal.fold(at.left + f.mx, at.top + f.my, f.a, under?.el ?? null);
   };
   let raf = 0;
   return {
@@ -270,6 +272,11 @@ export function playPageTurn() {
       c.style.left = `${at.left - pr.left}px`;
       c.style.top = `${at.top - pr.top}px`;
       c.style.width = `${at.width}px`;
+      // same ancestors as the live page, so the copy keeps exactly the same look
+      const ctx = document.createElement('div');
+      ctx.className = 'main pf-ctx';
+      ctx.appendChild(c);
+      return ctx;
     } else {
       c.dataset.scroll = String(scrollTop);
     }
@@ -283,7 +290,7 @@ export function playPageTurn() {
   let timer = 0, fold: Fold | null = null, done = false;
   const finish = () => { if (done) return; done = true; clearTimeout(timer); fold?.stop(); root.remove(); if (liveEl) { liveEl.style.visibility = ''; liveEl.style.clipPath = ''; } crystal.hold(false); if (running === finish) running = null; };
   running = finish;
-  crystal.hold(true);
+  crystal.hold(true, liveEl);
   const t0 = performance.now();
   const start = () => {
     if (done) return;

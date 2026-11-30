@@ -2702,3 +2702,338 @@ html .lang-toggle button.on { background: linear-gradient(180deg, #fff 0%, #d9da
 /* no stray blinking caret outside real text fields */
 body { caret-color: transparent; }
 input, textarea, [contenteditable="true"], [contenteditable=""], .rt, .blocks { caret-color: #8a1d5e; }
+
+/* ═══ Crystal v6 (Nov 30 2026): shader-baked thick crystal on every box (src/crystal/boxGlass.ts) ═══ */
+/* the search button's glass shine used to spread over the whole top bar as a milky oval */
+html .utilbar .glass::before, html .utilbar .glass::after { display: none !important; }
+html.xg.xg .main .glass.panel,
+html.xg.xg .main .cr-hero,
+html.xg.xg .main .card,
+html.xg.xg .main .kcard,
+html.xg.xg .main .opp-card,
+html.xg.xg .main .page-card,
+html.xg.xg .main .nft-card {
+  --xc: 32px; border: 0 !important; border-radius: calc(var(--xc) * .75) !important;
+  background: var(--xg-tl) left top / var(--xc) var(--xc) no-repeat, var(--xg-tr) right top / var(--xc) var(--xc) no-repeat,
+    var(--xg-bl) left bottom / var(--xc) var(--xc) no-repeat, var(--xg-br) right bottom / var(--xc) var(--xc) no-repeat,
+    var(--xg-t) center top / calc(100% - 2 * var(--xc)) var(--xc) no-repeat, var(--xg-b) center bottom / calc(100% - 2 * var(--xc)) var(--xc) no-repeat,
+    var(--xg-l) left center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat, var(--xg-r) right center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat,
+    linear-gradient(168deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.03) 28%, rgba(255,255,255,0) 29%) !important;
+  box-shadow: 0 2px 5px -2px rgba(60,20,90,.22), 0 20px 32px -20px rgba(50,10,70,.55) !important; }
+html.xg.xg .main .kcard,
+html.xg.xg .main .opp-card,
+html.xg.xg .main .page-card,
+html.xg.xg .main .nft-card,
+html.xg.xg .main .card { --xc: 22px; }
+html.xg.xg .main .glass.panel::before { display: none; }
+html.xg.xg .dialog,
+html.xg.xg .bell-panel,
+html.xg.xg .block-menu,
+html.xg.xg .cmdk,
+html.xg.xg .cr-sheet {
+  --xc: 32px; border: 0 !important; border-radius: 24px !important;
+  background: var(--xg-tl) left top / var(--xc) var(--xc) no-repeat, var(--xg-tr) right top / var(--xc) var(--xc) no-repeat,
+    var(--xg-bl) left bottom / var(--xc) var(--xc) no-repeat, var(--xg-br) right bottom / var(--xc) var(--xc) no-repeat,
+    var(--xg-t) center top / calc(100% - 2 * var(--xc)) var(--xc) no-repeat, var(--xg-b) center bottom / calc(100% - 2 * var(--xc)) var(--xc) no-repeat,
+    var(--xg-l) left center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat, var(--xg-r) right center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat,
+    linear-gradient(160deg, rgba(255,255,255,.9), rgba(255,242,250,.82) 55%, rgba(242,236,255,.86)) !important; }
+@media (max-width: 760px) {
+html.xg.xg .main .glass.panel,
+html.xg.xg .main .cr-hero,
+html.xg.xg .main .card,
+html.xg.xg .main .kcard,
+html.xg.xg .main .opp-card,
+html.xg.xg .main .page-card,
+html.xg.xg .main .nft-card { --xc: 24px; }
+html.xg.xg .cr-sheet { border-radius: 18px 18px 0 0 !important; }
+}
+/* text stays inside the bevel */
+html.xg.xg .main .glass.panel, html.xg.xg .main .cr-hero { padding: 18px 20px !important; }
+@media (max-width: 760px) { html.xg.xg .main .glass.panel, html.xg.xg .main .cr-hero { padding: 14px 15px !important; } }
+/* the travelling rim light is plain white (no rainbow) */
+html.xg.xg .main .glass.panel::after, html.xg.xg .main .cr-hero::after, html.xg .cb-left::after, html.xg .cb-right::after {
+  background: conic-gradient(from var(--sweep), transparent 0deg 255deg, rgba(255,255,255,.25) 280deg, #fff 305deg, rgba(255,255,255,.25) 330deg, transparent 350deg); }
+/* without WebGL there is no live crystal body: keep text readable */
+html.no-gl.xg.xg .main .glass.panel, html.no-gl.xg.xg .main .cr-hero, html.no-gl.xg.xg .main .card { background-color: rgba(255,248,253,.6) !important; }
+/* clearer hero and readable small text on near-clear glass */
+html.xg.xg .main .cr-hero::before { background: none !important; }
+html.xg.xg .main .glass.panel :is(.muted, .small.muted, p.muted), html.xg.xg .main .cr-hero .muted { color: #43213f !important; opacity: 1; text-shadow: 0 0 6px rgba(255,255,255,.95), 0 1px 0 rgba(255,255,255,.8); }
+html.xg .main .cr-hero :is(.cr-greet, .cr-date) { filter: drop-shadow(0 0 5px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.75)); }
+html.xg .main .cr-hero .cr-greet .script, html.xg .main .cr-hero .cr-greet .script * { background: none !important; color: #96135c !important; -webkit-text-fill-color: #96135c !important; }
+
+/* ═══ Crystal v7 (Nov 30 2026): clear glass, every inner box is crystal too (live bending in scene.ts) ═══ */
+html.xg.xg .main .glass.panel,
+html.xg.xg .main .cr-hero,
+html.xg.xg .main .card,
+html.xg.xg .main .kcard,
+html.xg.xg .main .opp-card,
+html.xg.xg .main .page-card,
+html.xg.xg .main .nft-card,
+html.xg.xg .main .pcard,
+html.xg.xg .main .proj-card { background: var(--xg-tl) left top / var(--xc) var(--xc) no-repeat, var(--xg-tr) right top / var(--xc) var(--xc) no-repeat,
+    var(--xg-bl) left bottom / var(--xc) var(--xc) no-repeat, var(--xg-br) right bottom / var(--xc) var(--xc) no-repeat,
+    var(--xg-t) center top / calc(100% - 2 * var(--xc)) var(--xc) no-repeat, var(--xg-b) center bottom / calc(100% - 2 * var(--xc)) var(--xc) no-repeat,
+    var(--xg-l) left center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat, var(--xg-r) right center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat !important; }
+html.xg.xg .main input.input,
+html.xg.xg .main textarea.textarea,
+html.xg.xg .main select.select,
+html.xg.xg .main .routine,
+html.xg.xg .main .idea-it,
+html.xg.xg .main .now-card,
+html.xg.xg .main .task-row,
+html.xg.xg .main .aotd,
+html.xg.xg .main .ha-quote,
+html.xg.xg .main .stat,
+html.xg.xg .main .fu-row,
+html.xg.xg .main .tpl-row,
+html.xg.xg .main .look-it,
+html.xg.xg .main .def-box,
+html.xg.xg .main .auto-build,
+html.xg.xg .main .bk-drive,
+html.xg.xg .main .acct-danger,
+html.xg.xg .main .dropzone,
+html.xg.xg .main .file-card,
+html.xg.xg .main .bk-row,
+html.xg.xg .main .month-grid {
+  --xc: 16px; border-radius: 12px !important; border-color: transparent !important;
+  background: var(--xg-tl) left top / var(--xc) var(--xc) no-repeat, var(--xg-tr) right top / var(--xc) var(--xc) no-repeat,
+    var(--xg-bl) left bottom / var(--xc) var(--xc) no-repeat, var(--xg-br) right bottom / var(--xc) var(--xc) no-repeat,
+    var(--xg-t) center top / calc(100% - 2 * var(--xc)) var(--xc) no-repeat, var(--xg-b) center bottom / calc(100% - 2 * var(--xc)) var(--xc) no-repeat,
+    var(--xg-l) left center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat, var(--xg-r) right center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat !important;
+  box-shadow: 0 8px 16px -12px rgba(50,10,70,.5) !important; text-shadow: 0 0 6px rgba(255,255,255,.95), 0 0 2px rgba(255,255,255,.8); }
+html.xg.xg .main :is(input.input, textarea.textarea)::placeholder { color: #4d2c4a; opacity: .85; }
+html.xg.xg .main :is(.glass.panel, .card, .pcard) { text-shadow: 0 0 6px rgba(255,255,255,.95), 0 0 2px rgba(255,255,255,.75); }
+html.xg.xg .main :is(.btn, .chip) { text-shadow: none; }
+/* speed: no endlessly repainting rim light */
+html.xg.xg .main .glass.panel::after, html.xg.xg .main .cr-hero::after, html.xg.xg .cb-left::after, html.xg.xg .cb-right::after { animation: none; display: none; }
+/* popups: see-through crystal (outside .main, so a light blur is safe) */
+html.xg.xg :is(.dialog, .bell-panel, .block-menu, .cmdk, .cr-sheet) {
+  background: var(--xg-tl) left top / var(--xc) var(--xc) no-repeat, var(--xg-tr) right top / var(--xc) var(--xc) no-repeat,
+    var(--xg-bl) left bottom / var(--xc) var(--xc) no-repeat, var(--xg-br) right bottom / var(--xc) var(--xc) no-repeat,
+    var(--xg-t) center top / calc(100% - 2 * var(--xc)) var(--xc) no-repeat, var(--xg-b) center bottom / calc(100% - 2 * var(--xc)) var(--xc) no-repeat,
+    var(--xg-l) left center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat, var(--xg-r) right center / var(--xc) calc(100% - 2 * var(--xc)) no-repeat,
+    linear-gradient(160deg, rgba(255,255,255,.58), rgba(255,242,250,.44) 55%, rgba(242,236,255,.5)) !important;
+  backdrop-filter: blur(9px) saturate(1.6) !important; -webkit-backdrop-filter: blur(9px) saturate(1.6) !important; }
+/* without WebGL keep a light body so text stays readable */
+html.no-gl.xg.xg .main :is(input.input, textarea.textarea, select.select, .routine, .idea-it, .now-card, .task-row, .aotd, .ha-quote, .stat, .fu-row, .tpl-row, .look-it, .def-box, .auto-build, .bk-drive, .acct-danger, .dropzone, .file-card, .bk-row, .month-grid, .pcard) { background-color: rgba(255,248,253,.6) !important; }
+/* the real cause of the haze: an older rule still frosted the boxes - nothing in the page may blur what is behind it */
+html.xg.xg.xg .main, html.xg.xg.xg .main *, html.xg.xg.xg .main *::before, html.xg.xg.xg .main *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* text on perfectly clear glass: a tight white halo instead of a milky box */
+html.xg.xg.xg .main :is(.glass.panel, .card, .pcard, .routine, .idea-it, .task-row, .now-card, .stat, .fu-row, .tpl-row, .bk-row, .file-card, input.input, textarea.textarea) {
+  text-shadow: 0 0 3px #fff, 0 0 6px #fff, 0 0 12px rgba(255,255,255,.85); }
+html.xg.xg.xg .main :is(.btn, .chip, .badge), html.xg.xg.xg .main :is(.btn, .chip, .badge) * { text-shadow: none; }
+/* clear crystal: deeper ink inside the page so every word reads against any picture */
+html.xg.xg .main { --ink-900: #1f0b1d; --ink-700: #2c1029; --ink-500: #3f1c39; --ink-300: #5c3855; --rose-ink: #6e0f49; text-shadow: 0 0 3px #fff, 0 0 7px #fff, 0 0 12px rgba(255,255,255,.8); }
+html.xg.xg .main :is(h1, .topbar h1) { text-shadow: 0 0 4px #fff, 0 0 10px #fff, 0 0 18px #fff; }
+html.xg.xg .main :is(th, th *, .db th) { color: #2c1029 !important; }
+html.xg :is(.cmdk, .bell-panel, .block-menu, .dialog) { --ink-700: #2c1029; --ink-500: #3f1c39; --ink-300: #5c3855; text-shadow: 0 0 4px #fff, 0 0 9px #fff; }
+html.xg.xg.xg .main .ha-quote, html.xg.xg.xg .main .ha-quote * { color: #3d0c2c !important; -webkit-text-fill-color: #3d0c2c; font-weight: 600; text-shadow: 0 0 3px #fff, 0 0 6px #fff, 0 0 10px #fff; }
+
+/* ═══ Crystal v8 (Nov 30 2026): readability first - Figtree, near-black ink, clear separation ═══ */
+html.xg { --ink-900: #0e040b; --ink-700: #17080f; --ink-500: #2a1021; --ink-300: #503247; --rose-ink: #3d0a29;
+  --f-display: 'Figtree', system-ui, sans-serif; --f-serif: 'Figtree', system-ui, sans-serif; --line: rgba(45,15,40,.26); }
+html.xg.xg:not(.font-user) body, html.xg.xg:not(.font-user) :is(button, input, textarea, select) { font-family: 'Figtree', system-ui, sans-serif; }
+html.xg.xg .main, html.xg.xg .main :is(.glass.panel, .card, .pcard, .routine,.idea-it,.now-card,.task-row,.aotd,.ha-quote,.stat,.fu-row,.tpl-row,.look-it,.def-box,.auto-build,.bk-drive,.acct-danger,.dropzone,.file-card,.bk-row,input.input,textarea.textarea,select.select, h1, h2, h3, p) { color: var(--ink-900); }
+html.xg.xg.xg.xg .main, html.xg.xg.xg.xg .main *, html.xg.xg :is(.cmdk, .bell-panel, .block-menu, .dialog) { text-shadow: none !important; }
+html.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date) { font-family: var(--f-display) !important; font-style: normal !important; font-weight: 800 !important; letter-spacing: -.01em; color: #12050d !important; -webkit-text-fill-color: #12050d; filter: none !important; }
+html.xg.xg.xg .main > .topbar h1, html.xg.xg.xg .main .topbar h1 { text-shadow: 0 0 6px #fff, 0 0 14px #fff, 0 0 22px #fff !important; }
+html.xg.xg.xg .main :is(p, li, td, th, label, dt, dd, summary, .muted, .small, .tg-head > div, .tg-head a, .tg-title, .hero-sum, figcaption):not(.btn, .chip, .badge, .tm) { color: #17080f !important; -webkit-text-fill-color: currentColor; opacity: 1; font-weight: 500; }
+html.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date) { font-weight: 800 !important; }
+/* numbers: solid dark ink, never gradient or white */
+html.xg.xg.xg .main :is(.stat b, .clock .time, .wtemp, .focus-t) { background: none !important; color: #12050d !important; -webkit-text-fill-color: #12050d !important; font-family: var(--f-display); font-weight: 800; }
+html.xg.xg.xg .main :is(a:not(.btn):not(.chip):not(.card):not(.idea-it):not(.aotd)) { color: #3b0d63; font-weight: 600; }
+html.xg.xg.xg .main :is(input, textarea)::placeholder { color: #4a2c40 !important; opacity: 1; }
+html.xg .main :is(.btn-glass, .btn):disabled { opacity: .75; }
+/* inner boxes: clearly separate white crystal tiles */
+html.xg.xg.xg .main :is(.routine,.idea-it,.now-card,.task-row,.aotd,.ha-quote,.stat,.fu-row,.tpl-row,.look-it,.def-box,.auto-build,.bk-drive,.acct-danger,.dropzone,.file-card,.bk-row,input.input,textarea.textarea,select.select) { background-color: rgba(255,255,255,.1) !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.95), 0 0 0 1px rgba(55,20,65,.3), 0 8px 16px -12px rgba(50,10,70,.5) !important; }
+/* calendar: see-through grid, firm lines, solid readable events */
+html.xg.xg .main .tg, html.xg.xg .main .month-grid { background: rgba(255,255,255,.04) !important; border-color: rgba(45,15,40,.3) !important; }
+html.xg.xg .main .tg-head, html.xg.xg .main .tg-allday { background: rgba(255,255,255,.28) !important; }
+html.xg.xg .main .tg-col.today { background-color: rgba(255,255,255,.22); }
+html.xg.xg.xg .main .tg-item { background: #ffd9ec !important; border: 0 !important; border-left: 5px solid #d6247f !important; border-radius: 10px !important;
+  box-shadow: 0 0 0 1px rgba(60,15,45,.35), inset 0 1px 0 #fff, 0 8px 16px -10px rgba(50,10,60,.65) !important; }
+html.xg.xg.xg .main .tg-item.event { background: #cdf2f2 !important; border-left-color: #0e8f8a !important; }
+html.xg.xg.xg .main .tg-item.event.creative { background: #e5d8fb !important; border-left-color: #6e46c9 !important; }
+html.xg.xg.xg .main .tg-item.event.break, html.xg.xg.xg .main .tg-item.event.personal { background: #ffe0c9 !important; border-left-color: #c2581a !important; }
+html.xg.xg.xg .main .tg-item .tg-title { font-weight: 700; font-size: calc(13.5px * var(--ts, 1)); }
+html.xg.xg .main :is(table, .db-table, .db-scroll) { background-color: rgba(255,255,255,.16); border-radius: 14px; }
+html.xg.xg .main :is(select.select, input.input, textarea.textarea) { max-width: 100%; min-width: 0; }
+html.xg.xg.xg.xg .main :is(.script, .empty h3, .empty .script, .cr-greet .script) { background: none !important; color: #3d0a29 !important; -webkit-text-fill-color: #3d0a29 !important; font-weight: 600; }
+html.xg.xg.xg .main :is(.ring b, .ring span, .pct, .progress-t, .stat strong, .ms-n, .sum-n, .big-n) { color: #12050d !important; -webkit-text-fill-color: #12050d !important; }
+html.xg.xg.xg .main :is(.pcard-pct) { color: #12050d !important; -webkit-text-fill-color: #12050d !important; font-weight: 700; }
+html.xg.xg.xg .main .sum-stats :is(b, span) { color: #12050d !important; -webkit-text-fill-color: #12050d !important; }
+
+/* ═══ Crystal v9 (Nov 30 2026): handwritten headings, each in its own colour, on clear glass ═══ */
+html.xg { --f-hand: 'Dancing Script', 'Caveat', cursive; }
+/* a tight bright edge keeps dark text readable without any milky box */
+html.xg.xg.xg.xg.xg .main, html.xg.xg.xg.xg.xg .main * { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 9px rgba(255,255,255,.8) !important; }
+html.xg.xg.xg.xg.xg .main :is(.btn, .chip, .badge, .tm, .tm *), html.xg.xg.xg.xg.xg .main :is(.btn, .chip, .badge) *, html.xg.xg.xg.xg.xg .main .seg .on, html.xg.xg.xg.xg.xg .main .seg .active { text-shadow: none !important; }
+html.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date, .idea-it b), html.xg.xg :is(.dialog, .cr-sheet) :is(h2, h3) { font-family: var(--f-hand) !important; font-weight: 700 !important; font-style: normal !important; letter-spacing: .005em; line-height: 1.2; }
+html.xg.xg.xg.xg.xg .main h1, html.xg.xg.xg.xg.xg .main .cr-date { font-size: calc(46px * var(--ts, 1)) !important; }
+html.xg.xg.xg.xg.xg .main h2 { font-size: calc(31px * var(--ts, 1)) !important; }
+html.xg.xg.xg.xg.xg .main h3 { font-size: calc(26px * var(--ts, 1)) !important; }
+html.xg.xg.xg.xg.xg .main h4, html.xg.xg.xg.xg.xg .main .idea-it b { font-size: calc(21px * var(--ts, 1)) !important; }
+@media (max-width: 760px) {
+  html.xg.xg.xg.xg.xg .main h1 { font-size: calc(36px * var(--ts, 1)) !important; }
+  html.xg.xg.xg.xg.xg .main .cr-date { font-size: calc(26px * var(--ts, 1)) !important; }
+  html.xg.xg.xg.xg.xg .main h2 { font-size: calc(26px * var(--ts, 1)) !important; }
+  html.xg.xg.xg.xg.xg .main h3 { font-size: calc(22px * var(--ts, 1)) !important; }
+}
+html.xg.xg.xg.xg.xg .main [data-hue="0"], html.xg.xg.xg.xg.xg .main [data-hue="0"] a, html.xg.xg :is(.dialog, .cr-sheet) [data-hue="0"] { color: #a80b5c !important; -webkit-text-fill-color: #a80b5c !important; }
+html.xg.xg.xg.xg.xg .main [data-hue="1"], html.xg.xg.xg.xg.xg .main [data-hue="1"] a, html.xg.xg :is(.dialog, .cr-sheet) [data-hue="1"] { color: #5322b8 !important; -webkit-text-fill-color: #5322b8 !important; }
+html.xg.xg.xg.xg.xg .main [data-hue="2"], html.xg.xg.xg.xg.xg .main [data-hue="2"] a, html.xg.xg :is(.dialog, .cr-sheet) [data-hue="2"] { color: #005f63 !important; -webkit-text-fill-color: #005f63 !important; }
+html.xg.xg.xg.xg.xg .main [data-hue="3"], html.xg.xg.xg.xg.xg .main [data-hue="3"] a, html.xg.xg :is(.dialog, .cr-sheet) [data-hue="3"] { color: #0b3f9e !important; -webkit-text-fill-color: #0b3f9e !important; }
+html.xg.xg.xg.xg.xg .main [data-hue="4"], html.xg.xg.xg.xg.xg .main [data-hue="4"] a, html.xg.xg :is(.dialog, .cr-sheet) [data-hue="4"] { color: #9a3600 !important; -webkit-text-fill-color: #9a3600 !important; }
+html.xg.xg.xg.xg.xg .main [data-hue="5"], html.xg.xg.xg.xg.xg .main [data-hue="5"] a, html.xg.xg :is(.dialog, .cr-sheet) [data-hue="5"] { color: #0a5e2c !important; -webkit-text-fill-color: #0a5e2c !important; }
+html.xg.xg.xg.xg.xg .main [data-hue="6"], html.xg.xg.xg.xg.xg .main [data-hue="6"] a, html.xg.xg :is(.dialog, .cr-sheet) [data-hue="6"] { color: #7c0b86 !important; -webkit-text-fill-color: #7c0b86 !important; }
+html.xg.xg.xg.xg.xg .main .cr-greet .script { font-family: var(--f-hand) !important; font-weight: 700 !important; font-size: calc(32px * var(--ts, 1)); color: #c0136b !important; -webkit-text-fill-color: #c0136b !important; }
+html.xg.xg.xg.xg.xg .main .script:not(.cr-greet .script) { font-family: var(--f-hand) !important; color: #5322b8 !important; -webkit-text-fill-color: #5322b8 !important; }
+html.xg .pf-back { background: linear-gradient(118deg, rgba(255,255,255,.93) 0%, rgba(255,241,250,.88) 42%, rgba(240,232,255,.9) 100%) !important; }
+
+/* ═══ Typography v10 (Nov 30 2026): refined, crisp and airy - same fonts, colours and glass ═══ */
+html.xg { --ink-900: #1b0716; --ink-700: #250d1f; --ink-500: #3a1a31; --ink-300: #553751;
+  text-rendering: optimizeLegibility; font-kerning: normal; font-synthesis-weight: none; -webkit-text-size-adjust: 100%; }
+/* a finer white edge: letters stay sharp instead of glowing */
+html.xg.xg.xg.xg.xg .main, html.xg.xg.xg.xg.xg .main * { text-shadow: 0 0 2px #fff, 0 0 5px rgba(255,255,255,.92), 0 0 13px rgba(255,255,255,.6) !important; }
+html.xg.xg.xg.xg.xg.xg .main :is(.btn, .chip, .badge, .tm, .seg .on, .seg .active), html.xg.xg.xg.xg.xg.xg .main :is(.btn, .chip, .badge, .tm) * { text-shadow: none !important; }
+html.xg.xg.xg.xg .main :is(p, li, td, dd, summary, figcaption, .muted, .small, .hero-sum) { line-height: 1.6; letter-spacing: .006em; }
+html.xg.xg.xg.xg .main :is(p, li, dd, figcaption, .hero-sum) { text-wrap: pretty; }
+html.xg.xg.xg.xg .main :is(.small, .muted, small, figcaption) { font-size: max(calc(13.5px * var(--ts, 1)), .86em); }
+html.xg.xg.xg.xg .main :is(label, th, dt) { font-weight: 600 !important; letter-spacing: .018em; }
+html.xg.xg :is(.btn, .chip, .badge, .seg button) { letter-spacing: .014em; font-weight: 600; }
+html.xg.xg :is(input, textarea, select) { letter-spacing: .006em; }
+html.xg.xg.xg .main :is(.rt, .blocks textarea) { line-height: 1.72; }
+html.xg.xg .main :is(.stat b, .clock .time, .wtemp, .focus-t, .tg, .month-grid, table) { font-variant-numeric: tabular-nums lining-nums; }
+/* handwritten headings: room for the loops, balanced lines, joined letters */
+html.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date, .idea-it b), html.xg.xg :is(.dialog, .cr-sheet) :is(h2, h3) {
+  line-height: 1.28; letter-spacing: .014em; text-wrap: balance; font-variant-ligatures: common-ligatures contextual; padding-bottom: .04em; }
+/* menus and popups read the same way */
+html.xg.xg :is(.cmdk, .bell-panel, .block-menu, .dialog, .cr-sheet) { line-height: 1.55; letter-spacing: .006em; }
+/* page-turn helper: gives a section copy the page's styling without adding a box */
+.pf-ctx.pf-ctx.pf-ctx { display: contents !important; }
+
+/* ═══ Crystal v12 (Nov 30 2026): jewel-glass readability - clear crystal, chrome edges, every word crisp ═══ */
+/* double crystal edge: chrome hairline outside, a second polished glass line inside; the face stays see-through */
+html.xg.xg.xg.xg .main :is(.glass.panel, .cr-hero, .card, .pcard, .kcard, .opp-card, .page-card, .nft-card) {
+  outline: 1.5px solid rgba(255,255,255,.72); outline-offset: -8px;
+  box-shadow: inset 0 0 0 1px #fff, inset 0 2px 0 rgba(255,255,255,.95), inset 6px 0 10px -8px rgba(255,80,190,.75), inset -6px 0 10px -8px rgba(40,190,245,.75),
+    0 0 0 1px rgba(92,88,140,.55), 0 0 0 2.5px rgba(255,255,255,.75), 0 0 0 3.5px rgba(80,70,130,.28), 0 22px 34px -22px rgba(45,8,66,.65) !important; }
+/* ink: near-black plum, sturdy weights, a close white light that lifts letters off the picture */
+html.xg { --ink-900: #14030f; --ink-700: #1c0716; --ink-500: #2b0e24; --ink-300: #4a2a45; }
+html.xg.xg.xg.xg.xg.xg .main, html.xg.xg.xg.xg.xg.xg .main * { text-shadow: 0 0 2px #fff, 0 0 5px #fff, 0 0 11px rgba(255,255,255,.8) !important; }
+html.xg.xg.xg.xg.xg.xg .main :is(.btn, .chip, .badge, .tm, .seg .on, .seg .active), html.xg.xg.xg.xg.xg.xg .main :is(.btn, .chip, .badge, .tm) * { text-shadow: none !important; }
+html.xg.xg.xg.xg .main :is(p, li, td, label, dd, span, .muted, .small, .row, .tg-title, figcaption):not(.btn, .chip, .badge, .tm, .script, .btn *, .chip *, .badge *) { font-weight: 600; }
+html.xg.xg.xg.xg .main :is(.muted, .small, .muted.small, small):not(.btn, .chip, .badge) { color: #2b0e24 !important; -webkit-text-fill-color: currentColor; }
+html.xg.xg.xg .main :is(p, .small, .muted, li, td, label) { font-size: max(calc(14px * var(--ts, 1)), 1em); }
+/* a small feathered light only behind running text (the glass around it stays clear) */
+html.xg.xg.xg.xg .main :is(.hero-sum, .glass.panel > p, .empty p, .panel-head + p, .ha-quote p) {
+  width: fit-content; max-width: 100%; border-radius: 12px; background: rgba(255,255,255,.34) !important; box-shadow: 0 0 10px 7px rgba(255,255,255,.34) !important; }
+html.xg.xg.xg.xg.xg .main :is(.task-row, .routine, .idea-it, .now-card, .fu-row, .tpl-row, .bk-row, .file-card, .stat, input.input, textarea.textarea, select.select) {
+  background-color: rgba(255,255,255,.26) !important; }
+html.xg.xg.xg .main :is(input, textarea, select) { font-weight: 600; color: #14030f !important; }
+/* functional text on buttons and chips */
+html.xg.xg.xg :is(.btn, .chip, .badge, .seg button) { font-weight: 700; color: #1c0716; }
+html.xg.xg.xg :is(.btn, .chip) { font-size: max(calc(13.5px * var(--ts, 1)), 1em); }
+html.xg.xg.xg .main :is(.btn:not(.icon-btn)) { box-shadow: inset 0 0 0 1px #fff, inset 0 -7px 9px -7px rgba(120,60,140,.4), 0 0 0 1px rgba(80,70,125,.55), 0 0 0 2.5px rgba(255,255,255,.8), 0 7px 12px -7px rgba(45,8,66,.65) !important; }
+/* handwritten headings as polished coloured metal: dark enough to read, a white jewel rim around them */
+html.xg { --hl: #d42a86; --hm: #98105b; --hd: #4c032c; }
+html.xg [data-hue="1"] { --hl: #7d4be0; --hm: #4a1fa8; --hd: #1e0760; }
+html.xg [data-hue="2"] { --hl: #0d8e92; --hm: #035c63; --hd: #012c33; }
+html.xg [data-hue="3"] { --hl: #2d68d8; --hm: #0d3b98; --hd: #04184f; }
+html.xg [data-hue="4"] { --hl: #d25a12; --hm: #8f3300; --hd: #481600; }
+html.xg [data-hue="5"] { --hl: #178a46; --hm: #075a29; --hd: #022c12; }
+html.xg [data-hue="6"] { --hl: #b126bd; --hm: #740a80; --hd: #360240; }
+html.xg.xg.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date, .cr-greet .script) {
+  background: linear-gradient(180deg, var(--hl) 0%, var(--hm) 34%, var(--hd) 54%, var(--hm) 66%, var(--hl) 80%, var(--hm) 100%) !important;
+  -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke: .35px var(--hm); text-shadow: none !important;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #fff) drop-shadow(0 2px 1px rgba(60,0,50,.28)) !important;
+  padding: .02em .12em .1em 0; }
+html.xg.xg.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date, .cr-greet .script) * { background: none !important; color: inherit !important; -webkit-text-fill-color: inherit !important; text-shadow: none !important; }
+html.xg.xg.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4) :is(.chip, .badge, .count) { color: #1c0716 !important; -webkit-text-fill-color: #1c0716 !important; }
+html.xg .main .cr-greet { filter: none !important; }
+/* the side menu: dark, sturdy, easy to scan */
+html.xg.xg .cr-nav a:not(.active) { color: #14030f !important; font-weight: 700; font-size: calc(14.5px * var(--ts, 1)); text-shadow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px #fff; }
+html.xg.xg .cr-nav a.active { font-weight: 700; font-size: calc(14.5px * var(--ts, 1)); text-shadow: 0 1px 2px rgba(60,0,70,.75); }
+html.xg.xg .cb-left :is(p, span, small, b, strong, .muted, .small) { color: #14030f; text-shadow: 0 0 2px #fff, 0 0 7px #fff; }
+html.xg.xg .cb-left .cr-nav a.active span { color: #fff; text-shadow: 0 1px 2px rgba(60,0,70,.75); }
+html.no-gl.xg.xg .main :is(.glass.panel, .cr-hero, .card, .pcard) { background-color: rgba(255,248,253,.55) !important; }
+/* narrow boxes: the sturdier text wraps instead of being cut off */
+html.xg.xg .main .routine { flex-wrap: wrap; row-gap: 8px; }
+html.xg.xg .main .routine > * { min-width: 0; }
+html.xg.xg .main .panel-head { flex-wrap: wrap; row-gap: 6px; }
+
+/* ═══ Crystal v13 (Nov 30 2026): 3D chrome headings, content clipped inside the crystal rim ═══ */
+/* nothing ever runs over the rim: scrolling boxes cut their content inside the glass edge */
+html.xg.xg.xg.xg.xg .main .glass.panel { border-top: 10px solid transparent !important; border-bottom: 10px solid transparent !important;
+  padding-top: 9px !important; padding-bottom: 9px !important; background-origin: border-box !important; scrollbar-width: thin; }
+/* the two labels that act as titles */
+html.xg.xg .main .qn-l { font-family: var(--f-hand) !important; font-weight: 700; text-transform: none; letter-spacing: .01em; line-height: 1.28; }
+html.xg.xg.xg.xg.xg.xg .main .qn-l.qn-l { --hl: #14a0a4; --hm: #04656c; --hd: #012d35; font-size: calc(30px * var(--ts, 1)); font-weight: 700; }
+/* liquid chrome with real depth: mirror bands with a sharp horizon on every line, a lit top edge, a stepped 3D side and a white jewel rim */
+html.xg.xg.xg.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date, .cr-greet .script, .qn-l) {
+  background-image: linear-gradient(180deg, var(--hm) 0%, #fff 13%, var(--hl) 24%, var(--hm) 40%, var(--hd) 51%, #fff 54%, var(--hl) 60%, var(--hm) 72%, var(--hd) 84%, var(--hl) 93%, var(--hm) 100%) !important;
+  background-size: 100% 1.28em !important; background-repeat: repeat-y !important; background-color: transparent !important;
+  -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke: .6px var(--hm); text-shadow: none !important;
+  filter: drop-shadow(0 -1px 0 #fff) drop-shadow(1px 1px 0 var(--hd)) drop-shadow(0 1px 0 var(--hd)) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 4px 3px rgba(40,0,55,.38)) !important; }
+html.xg.xg .main .qn-l { background-color: transparent !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .qn-l) svg { stroke: var(--hm); }
+/* "What should I do now?" stays on one line: the letters follow the width of its box */
+html.xg.xg .main .now-next .panel-head { container-type: inline-size; flex-wrap: nowrap; }
+html.xg.xg .main .now-next .panel-head > h2 { flex: 1; min-width: 0; }
+html.xg.xg.xg.xg.xg.xg.xg.xg .main .now-next .panel-head h2 { white-space: nowrap; font-size: min(calc(31px * var(--ts, 1)), 10.2cqi) !important; }
+/* "What should I do now?" is as large as every other title (it only shrinks if its box is really narrow) */
+html.xg.xg.xg.xg.xg.xg.xg.xg .main .now-next .panel-head h2 { font-size: min(calc(31px * var(--ts, 1)), 10.4cqi) !important; }
+
+/* ═══ Crystal v14 (Nov 30 2026): everything in relief - thick crystal slabs, polished chrome, jewel buttons ═══ */
+/* titles: deep mirror chrome, extruded step by step */
+html.xg.xg.xg.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date, .cr-greet .script, .qn-l) {
+  background-image: linear-gradient(180deg, var(--hm) 0%, #fff 12%, #fff 17%, var(--hl) 27%, var(--hm) 41%, var(--hd) 50.5%, #fff 53%, #fff 56%, var(--hl) 63%, var(--hm) 74%, var(--hd) 86%, var(--hl) 95%, var(--hm) 100%) !important;
+  -webkit-text-stroke: .7px var(--hd);
+  filter: drop-shadow(0 -1px 0 #fff) drop-shadow(-.5px 0 0 #fff) drop-shadow(.6px .8px 0 #c9cfe8) drop-shadow(.6px .8px 0 #6d7298) drop-shadow(.5px 1px 0 var(--hd)) drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255,255,255,.92)) drop-shadow(0 5px 4px rgba(35,0,50,.45)) !important; }
+/* every box is a thick slab: lit top face, a visible crystal edge underneath, a deep soft shadow */
+html.xg.xg.xg.xg.xg .main :is(.glass.panel, .cr-hero, .card, .pcard, .kcard, .opp-card, .page-card, .nft-card) {
+  box-shadow: inset 0 0 0 1px #fff, inset 0 3px 0 rgba(255,255,255,.95), inset 0 -3px 0 rgba(255,255,255,.7), inset 8px 0 12px -8px rgba(255,70,185,.8), inset -8px 0 12px -8px rgba(30,190,250,.8),
+    0 0 0 1px rgba(92,96,140,.75), 0 0 0 3px rgba(255,255,255,.9), 0 0 0 4px rgba(88,90,135,.5),
+    0 5px 0 1px rgba(214,220,245,.9), 0 7px 0 1px rgba(96,98,145,.6), 0 9px 2px 0 rgba(255,255,255,.45), 0 30px 38px -18px rgba(30,0,55,.75) !important; }
+html.xg.xg.xg.xg.xg.xg .main :is(.task-row, .routine, .idea-it, .now-card, .fu-row, .tpl-row, .bk-row, .file-card, .stat, .ha-quote, input.input, textarea.textarea, select.select) {
+  box-shadow: inset 0 0 0 1.5px #fff, inset 0 4px 6px -3px rgba(70,60,120,.35), 0 0 0 1px rgba(80,76,125,.55), 0 3px 0 0 rgba(222,227,248,.9), 0 4px 0 0 rgba(96,98,145,.55), 0 12px 18px -12px rgba(35,0,55,.7) !important; }
+/* buttons: raised chrome-rimmed glass pills that press down */
+html.xg.xg.xg.xg .main .btn, html.xg.xg.xg .utilbar .btn {
+  border: 2px solid transparent !important; border-radius: 999px;
+  background: linear-gradient(180deg, #fff 0%, #fbf4ff 42%, #e3d9f2 52%, #f4effc 82%, #fff) padding-box,
+    linear-gradient(180deg, #fff 0%, #a9b0cd 38%, #4f5578 52%, #eef1ff 72%, #70769b) border-box !important;
+  box-shadow: inset 0 2px 0 #fff, 0 3px 0 #8d92b6, 0 4px 0 #55597e, 0 11px 14px -7px rgba(35,0,55,.75) !important; transition: transform .12s, box-shadow .12s; }
+html.xg.xg.xg.xg .main .btn.btn-primary {
+  color: #fff !important; -webkit-text-fill-color: #fff;
+  background: linear-gradient(180deg, #ff9fd3 0%, #ee3d9c 40%, #b30f69 52%, #d82585 82%, #ff77bd) padding-box,
+    linear-gradient(180deg, #fff 0%, #c3c9e4 38%, #4f5578 52%, #fff 74%, #787ea4) border-box !important; }
+html.xg.xg.xg.xg .main .btn.btn-primary :is(*, svg) { color: #fff !important; -webkit-text-fill-color: #fff; text-shadow: 0 1px 1px rgba(80,0,40,.7) !important; }
+html.xg.xg.xg.xg .main .btn.btn-primary { text-shadow: 0 1px 1px rgba(80,0,40,.7) !important; }
+html.xg.xg.xg.xg .main .btn:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #fff, 0 0 0 #55597e, 0 4px 8px -4px rgba(35,0,55,.7) !important; }
+html.xg.xg.xg.xg .main .btn.btn-ghost { box-shadow: none !important; }
+/* "Overdue": a small ruby-chrome plate, not a title */
+html.xg.xg.xg.xg.xg.xg.xg .main .nn-kind { font-family: Figtree, system-ui, sans-serif !important; font-size: calc(12px * var(--ts, 1)); font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  color: #fff !important; -webkit-text-fill-color: #fff; padding: 5px 13px; border-radius: 999px; border: 2px solid transparent; text-shadow: 0 1px 1px rgba(70,0,30,.8) !important;
+  background: linear-gradient(180deg, #ff7cb0, #d21464 48%, #8c0640 53%, #c31260) padding-box, linear-gradient(180deg, #fff, #7b80a5 52%, #fff) border-box;
+  box-shadow: 0 2px 0 #6d7298, 0 7px 10px -5px rgba(35,0,55,.7); }
+/* the notebook itself: polished crystal outline with a slow travelling light (compositor-light: only the thin ring) */
+html.xg.xg.xg .cb-left::after, html.xg.xg.xg .cb-right::after { content: ""; display: block; position: absolute; inset: 0; padding: 3px; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: conic-gradient(from var(--sweep), rgba(255,255,255,.35) 0deg 205deg, rgba(255,255,255,.6) 245deg, #fff 285deg, #ffb9e6 305deg, #a9efff 322deg, #fff5ae 336deg, rgba(255,255,255,.35) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: sweep 9s linear infinite; }
+html.xg.xg.xg .cb-left::after { animation-delay: -4s; }
+html.xg.xg.xg .cb-left, html.xg.xg.xg .cb-right { box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset 0 4px 10px -4px #fff, 0 0 0 1px rgba(90,94,140,.55), 0 0 18px -2px rgba(255,255,255,.55); }
+html.editing.xg.xg .cb-left::after, html.editing.xg.xg .cb-right::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { html.xg.xg.xg .cb-left::after, html.xg.xg.xg .cb-right::after { animation: none; } }
+/* legibility first: dark solid metal bodies with one sharp mirror line, relief behind the letters (not inside them) */
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg .main :is(h1, h2, h3, h4, .cr-date, .cr-greet .script, .qn-l) {
+  background-image: linear-gradient(180deg, var(--hm) 0%, var(--hl) 20%, var(--hm) 40%, var(--hd) 50%, #fff 52.5%, var(--hl) 57%, var(--hm) 70%, var(--hd) 100%) !important;
+  -webkit-text-stroke: .5px var(--hd);
+  filter: drop-shadow(-.6px -.8px 0 #fff) drop-shadow(.7px .9px 0 #dfe4f8) drop-shadow(.6px 1px 0 #5c6088) drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #fff) drop-shadow(0 5px 4px rgba(35,0,50,.34)) !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg .main h2 { font-size: calc(35px * var(--ts, 1)) !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .now-next .panel-head h2 { font-size: min(calc(35px * var(--ts, 1)), 10.4cqi) !important; }
+html.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .qn-l { font-size: calc(35px * var(--ts, 1)); }
+@media (max-width: 760px) { html.xg.xg.xg.xg.xg.xg.xg.xg.xg .main :is(h2, .qn-l) { font-size: calc(28px * var(--ts, 1)) !important; } }

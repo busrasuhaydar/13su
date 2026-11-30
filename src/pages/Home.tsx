@@ -38,8 +38,9 @@ import { EditableItem, Sortable, useEditMode, useLayout, type Size } from '../li
 import { AddCardDialog, CustomCardView, NowCard, PresetBar, cardIcon, cardLabel } from './HomeCards';
 
 const HOME_CARDS: [string, string, Size][] = [
-  ['now', 'What should I do now?', 'm'], ['note', 'Quick Note', 'm'], ['plan', 'Today’s Plan', 'm'], ['todo', 'To-dos', 'm'], ['routines', 'Reminders', 's'], ['art', 'Artwork of the Day', 's'],
-  ['ideas', 'On My Mind', 's'], ['week', 'This Week', 'l'], ['upcoming', 'Upcoming', 'm'], ['projects', 'My Projects', 'm'], ['social', 'Social Media', 's'], ['month', 'Month', 's'],
+  // reading order: what to do right now → today → quick capture → the week → what's coming → work and inspiration
+  ['now', 'What should I do now?', 'l'], ['plan', 'Today’s Plan', 'm'], ['todo', 'To-dos', 'm'], ['routines', 'Reminders', 'm'], ['note', 'Quick Note', 'm'], ['week', 'This Week', 'l'],
+  ['upcoming', 'Upcoming', 'm'], ['month', 'Month', 'm'], ['ideas', 'On My Mind', 'm'], ['projects', 'My Projects', 'm'], ['art', 'Artwork of the Day', 'm'], ['social', 'Social Media', 'm'],
 ];
 
 export default function Home() {
