@@ -74,8 +74,9 @@ function prune(c: HTMLElement, src: HTMLElement, view: DOMRect) {
 function cloneHost(host: HTMLElement) {
   const c = prune(host.cloneNode(true) as HTMLElement, host, host.getBoundingClientRect());
   c.removeAttribute('style');
-  c.className = 'cb-clone';
-  c.querySelector('.cb-scroll')?.classList.replace('cb-scroll', 'cb-clone-scroll');
+  // it keeps the live page's classes so every layout rule still applies; only its position is its own
+  c.classList.add('cb-clone');
+  c.querySelector('.cb-scroll')?.classList.add('cb-clone-scroll');
   return c;
 }
 function cloneRegion(reg: HTMLElement) {
@@ -86,6 +87,8 @@ function cloneRegion(reg: HTMLElement) {
   c.style.width = `${reg.getBoundingClientRect().width}px`;
   return c;
 }
+/** CSS zoom in effect on an element (the computer notebook is drawn at one zoomed scale): screen px per own px. */
+const zoomOf = (e: HTMLElement) => (e as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? (e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1);
 const rectOf = (el: Element): Rect => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
 
 function snapshot(from: string, to: string, fallback: 1 | -1) {
@@ -263,22 +266,31 @@ export function playPageTurn() {
   const liveEl = snap.region ? document.querySelector<HTMLElement>(`.cb-right .turn-region[data-turn-scope="${CSS.escape(snap.region.scope)}"]`) : host;
   if (liveEl) liveEl.style.visibility = 'hidden';
 
+  const z = zoomOf(liveEl ?? host) || 1;
+
   /** A sheet-sized copy, positioned like the live content. */
   const sheet = (tpl: HTMLElement, scrollTop: number, srcRect?: Rect) => {
     const c = tpl.cloneNode(true) as HTMLElement;
     if (snap.region) {
       const at = srcRect ?? snap.region.rect;
       c.style.position = 'absolute';
-      c.style.left = `${at.left - pr.left}px`;
-      c.style.top = `${at.top - pr.top}px`;
-      c.style.width = `${at.width}px`;
+      c.style.zoom = String(z);
+      c.style.left = `${(at.left - pr.left) / z}px`;
+      c.style.top = `${(at.top - pr.top) / z}px`;
+      c.style.width = `${at.width / z}px`;
       // same ancestors as the live page, so the copy keeps exactly the same look
       const ctx = document.createElement('div');
       ctx.className = 'main pf-ctx';
       ctx.appendChild(c);
-      return ctx;
+      const page = document.createElement('div');
+      page.className = 'cb-right pf-wrap';
+      page.appendChild(ctx);
+      return page;
     } else {
       c.dataset.scroll = String(scrollTop);
+      c.style.setProperty('zoom', String(z), 'important');
+      c.style.setProperty('width', `${W / z}px`, 'important');
+      c.style.setProperty('height', `${H / z}px`, 'important');
     }
     return c;
   };

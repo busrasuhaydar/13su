@@ -2,7 +2,8 @@
 // DOM'daki [data-glass] öğelerinin konumları her karede ölçülür ve shader'a cam levha olarak verilir.
 // Arkaplan: public/arkaplan.webp bir kez dokuya yüklenir ("cover"; mobilde şatoya odaklı). Cam geçişi ≤30 fps (mobilde 24),
 // sekme gizliyken durur, "hareketi azalt" ve sade modda yalnızca değişiklik olunca tek kare çizilir. WebGL2 yoksa html.no-gl → CSS cam + CSS arkaplan.
-import { BLUR, BOX, GLASS, MAX_SLABS, VERT } from './shaders';
+import { BLOOM, BLUR, BOX, BRIGHT, GLASS, MAX_SLABS, VERT } from './shaders';
+import { isTall, TALL_W } from './tallBook';
 import { getPref } from '../lib/prefs';
 
 // Görselde şatonun yeri (0..1, sol üst köken): gövde x 0.67–0.95, taban y≈0.62
@@ -14,10 +15,10 @@ const focusX = (va: number) => { if (custom) return 0.5; const t = Math.min(Math
 
 type Kind = { r: number; bevel: number; frost: number; milk: number; thick: number; shadow: number; rim: number; irid: number };
 const KINDS: Record<string, Kind> = {
-  cover: { r: 34, bevel: 30, frost: 0.05, milk: 0.01, thick: 34, shadow: 1, rim: 1.35, irid: 0.8 },
-  page: { r: 26, bevel: 22, frost: 0.06, milk: 0.025, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.5 },
-  left: { r: 26, bevel: 22, frost: 0.3, milk: 0.15, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.6 },
-  spine: { r: 14, bevel: 9, frost: 0.2, milk: 0.08, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
+  cover: { r: 34, bevel: 30, frost: 0.03, milk: 0.04, thick: 34, shadow: 1, rim: 1.35, irid: 0.8 },
+  page: { r: 26, bevel: 22, frost: 0.08, milk: 0.07, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.5 },
+  left: { r: 26, bevel: 22, frost: 0.2, milk: 0.16, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.6 },
+  spine: { r: 14, bevel: 9, frost: 0.15, milk: 0.08, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
   dock: { r: 30, bevel: 14, frost: 0.25, milk: 0.08, thick: 18, shadow: 0.9, rim: 1, irid: 0.7 },
   bar: { r: 22, bevel: 10, frost: 0, milk: 0, thick: 12, shadow: 0, rim: 0.8, irid: 0.6 },
   box: { r: 22, bevel: 9, frost: 0.1, milk: 0.03, thick: 16, shadow: 0, rim: 0.95, irid: 0.8 },
@@ -67,8 +68,8 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   setFocus();
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) { document.documentElement.classList.add('no-gl'); return () => {}; }
-  let glassP: WebGLProgram, boxP: WebGLProgram, blurP: WebGLProgram;
-  try { glassP = program(gl, GLASS); boxP = program(gl, BOX); blurP = program(gl, BLUR); } catch (e) {
+  let glassP: WebGLProgram, boxP: WebGLProgram, blurP: WebGLProgram, brightP: WebGLProgram, bloomP: WebGLProgram;
+  try { glassP = program(gl, GLASS); boxP = program(gl, BOX); blurP = program(gl, BLUR); brightP = program(gl, BRIGHT); bloomP = program(gl, BLOOM); } catch (e) {
     console.warn('Crystal shader failed to compile', e); document.documentElement.classList.add('no-gl'); return () => {};
   }
   document.documentElement.classList.add('gl');
@@ -104,13 +105,46 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     }
     g.bindFramebuffer(g.FRAMEBUFFER, null);
   }
+  // bloom targets: the full scene, then two quarter-size glows
+  const post = [gl.createTexture()!, gl.createTexture()!, gl.createTexture()!], postFbo = [gl.createFramebuffer()!, gl.createFramebuffer()!, gl.createFramebuffer()!];
+  let postW = 0, postH = 0;
+  function sizePost() {
+    const g = gl!;
+    if (postW === W && postH === H) return;
+    postW = W; postH = H;
+    post.forEach((t, i) => {
+      g.bindTexture(g.TEXTURE_2D, t);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, i ? Math.ceil(W / 4) : W, i ? Math.ceil(H / 4) : H, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+      for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
+      g.bindFramebuffer(g.FRAMEBUFFER, postFbo[i]);
+      g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0);
+    });
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+  }
+  function glow() {
+    const g = gl!, w = Math.ceil(W / 4), h = Math.ceil(H / 4);
+    const pass = (p: WebGLProgram, to: WebGLFramebuffer | null, from: WebGLTexture, vw: number, vh: number) => {
+      g.useProgram(p); g.bindFramebuffer(g.FRAMEBUFFER, to); g.viewport(0, 0, vw, vh);
+      g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, from);
+      g.uniform1i(g.getUniformLocation(p, 'uSrc'), 0); g.uniform2f(g.getUniformLocation(p, 'uSize'), vw, vh);
+    };
+    pass(brightP, postFbo[1], post[0], w, h); g.drawArrays(g.TRIANGLES, 0, 3);
+    for (const [from, to, sx, sy] of [[1, 2, 1.3 / w, 0], [2, 1, 0, 1.3 / h]]) {
+      pass(blurP, postFbo[to], post[from], w, h);
+      g.uniform2f(g.getUniformLocation(blurP, 'uStep'), sx, sy); g.uniform1f(g.getUniformLocation(blurP, 'uSrcLod'), 0);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+    }
+    pass(bloomP, null, post[0], W, H);
+    g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, post[1]); g.uniform1i(g.getUniformLocation(bloomP, 'uGlow'), 1);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+  }
   const U = (p: WebGLProgram, n: string) => gl.getUniformLocation(p, n);
   const gu = {
     sky: U(glassP, 'uSky'), blur: U(glassP, 'uBlur'), view: U(glassP, 'uView'), img: U(glassP, 'uImg'), lod: U(glassP, 'uLod'), bgLod: U(glassP, 'uBgLod'), res: U(glassP, 'uRes'), dpr: U(glassP, 'uDpr'), time: U(glassP, 'uTime'), light: U(glassP, 'uLight'), count: U(glassP, 'uCount'),
-    rect: U(glassP, 'uRect'), shape: U(glassP, 'uShape'), opt: U(glassP, 'uOpt'), map: U(glassP, 'uMap'), clip: U(glassP, 'uClip'), turn: U(glassP, 'uTurn'),
+    rect: U(glassP, 'uRect'), shape: U(glassP, 'uShape'), opt: U(glassP, 'uOpt'), map: U(glassP, 'uMap'), clip: U(glassP, 'uClip'), turn: U(glassP, 'uTurn'), book: U(glassP, 'uBook'), stage: U(glassP, 'uStage'),
   };
   const bu = {
-    sky: U(boxP, 'uSky'), blur: U(boxP, 'uBlur'), view: U(boxP, 'uView'), img: U(boxP, 'uImg'), bgLod: U(boxP, 'uBgLod'), res: U(boxP, 'uRes'), dpr: U(boxP, 'uDpr'), box: U(boxP, 'uBox'), rad: U(boxP, 'uRad'), cut: U(boxP, 'uCut'),
+    sky: U(boxP, 'uSky'), blur: U(boxP, 'uBlur'), view: U(boxP, 'uView'), img: U(boxP, 'uImg'), bgLod: U(boxP, 'uBgLod'), res: U(boxP, 'uRes'), dpr: U(boxP, 'uDpr'), box: U(boxP, 'uBox'), k: U(boxP, 'uK'), rad: U(boxP, 'uRad'), fade: U(boxP, 'uFade'), cut: U(boxP, 'uCut'),
   };
   // keep in step with the selectors of "Crystal v7" at the end of crystal.css
   const BOXES = '.main :is(.glass.panel, .cr-hero, .card, .kcard, .opp-card, .page-card, .nft-card, .pcard, .proj-card, input.input, textarea.textarea, select.select, .routine, .idea-it, .now-card, .task-row, .aotd, .ha-quote, .stat, .fu-row, .tpl-row, .look-it, .def-box, .auto-build, .bk-drive, .acct-danger, .dropzone, .file-card, .bk-row, .month-grid)';
@@ -142,7 +176,8 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
       if (b.width < 8 || b.height < 8 || b.bottom < 0 || b.top > viewH) continue;
       let cx0 = Math.max(0, b.left), cy0 = Math.max(0, b.top), cx1 = Math.min(viewW, b.right), cy1 = Math.min(viewH, b.bottom);
       for (const c of clip) {
-        let k = areas.get(c); if (!k) areas.set(c, (k = c.getBoundingClientRect()));
+        let k = areas.get(c);
+        if (!k) areas.set(c, (k = c.getBoundingClientRect()));
         cx0 = Math.max(cx0, k.left); cy0 = Math.max(cy0, k.top); cx1 = Math.min(cx1, k.right); cy1 = Math.min(cy1, k.bottom);
       }
       if (cx1 <= cx0 || cy1 <= cy0) continue;
@@ -166,12 +201,14 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     bgLod = Math.max(0, Math.log2(texPerCss / dpr));        // küçültme varsa mip
     lodK = Math.max(0, Math.log2(texPerCss / 0.6));         // buzlanma genişliği önceki 0.6× gökyüzü dokusuyla aynı kalsın
   }
-  // sıkıştırarak yakınlaştırma: tarayıcı bütün sayfayı (tuvalle birlikte) büyütür; sahne hiç değişmez, yeniden kurulmaz
-  const pinched = () => (window.visualViewport?.scale ?? 1) > 1.001;
+  // zooming (pinch or browser zoom) keeps the same layout and redraws the glass with more pixels, so edges and lights stay sharp
+  const zoom = () => window.visualViewport?.scale ?? 1;
   function resize() {
-    if (pinched() && W) return;
     viewW = innerWidth;
-    dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5); // frosted glass looks the same at this density, far less GPU work
+    // normal view stays light (1.5 / 1.25); only zooming in buys more pixels, within a budget the GPU can hold
+    const base = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5);
+    const budget = Math.sqrt((coarse ? 3e6 : 4.5e6) / Math.max(1, innerWidth * Math.max(viewH, innerHeight)));
+    dpr = zoom() > 1.001 ? Math.max(base, Math.min(base * zoom(), 2.5, budget)) : base;
     // dokunmatikte adres çubuğu kayarken innerHeight değişir: tuval ve görsel ölçeği en büyük yüksekliğe sabitlenir
     // (tuval yeniden boyutlanmaz, silinmez → zıplama/titreme/glitch olmaz)
     viewH = coarse && innerWidth === lastW ? Math.max(viewH, innerHeight) : innerHeight;
@@ -227,13 +264,23 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   const t0 = performance.now();
   let shownT = 0, calmSig = '';
 
+  // computer screens in the reference layout: the whole notebook is one drawing (keep in step with crystal.css "reference geometry")
+  const wide = matchMedia('(min-width: 761px)');
+  const bookOn = () => { const c = document.documentElement.classList; return wide.matches && c.contains('ref') && !c.contains('editing'); };
+  // phones draw the picture notebook too, so its cover and page slabs are skipped
+  const pictured = () => bookOn() || (document.documentElement.classList.contains('pbook') && document.documentElement.classList.contains('ref') && !document.documentElement.classList.contains('editing'));
+  const IN_BOOK = new Set(['cover', 'page', 'left', 'spine']);
+
+  /** where the notebook sits: the reference picture's proportions, as large as fits, centred (CSS: --sw / --sh) */
+  const stage = () => { if (isTall()) return [0, 0, innerWidth, innerHeight] as const; const w = Math.min(innerWidth, (innerHeight * 1672) / 941), h = (w * 941) / 1672; return [(innerWidth - w) / 2, (innerHeight - h) / 2, w, h] as const; };
   function measure() {
+    const asBook = bookOn() && !!document.querySelector('.cb-book');
     const els = document.querySelectorAll<HTMLElement>('[data-glass]');
     let n = 0;
     for (const el of els) {
       if (n >= MAX_SLABS) break;
       const k = KINDS[el.dataset.glass!];
-      if (!k) continue;
+      if (!k || ((asBook || (pictured() && !!el.closest('.cb-book'))) && IN_BOOK.has(el.dataset.glass!))) continue;
       // dokunmatikte kayan içerikteki cam (ör. ana sayfa penceresi) CSS ile çizilir: iOS kaydırması JS'ten önde gider, WebGL levha titrerdi
       if (coarse && el.closest('.cb-scroll')) { if (!el.classList.contains('css-glass')) el.classList.add('css-glass'); continue; }
       const b = el.getBoundingClientRect();
@@ -285,6 +332,8 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
       if (!force && sig === calmSig) { raf = requestAnimationFrame(frame); return; }
       calmSig = sig;
     } else calmSig = '';
+    sizePost();
+    g.bindFramebuffer(g.FRAMEBUFFER, postFbo[0]);
     g.viewport(0, 0, W, H);
     g.useProgram(glassP);
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, blurTex); g.uniform1i(gu.blur, 1);
@@ -294,21 +343,26 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     g.uniform2f(gu.light, light.x, light.y); g.uniform1i(gu.count, n);
     g.uniform4fv(gu.rect, rects); g.uniform4fv(gu.shape, shapes); g.uniform4fv(gu.opt, opts); g.uniform4fv(gu.map, maps); g.uniform4fv(gu.clip, clips);
     g.uniform4f(gu.turn, 0, 0, 1, 0);
+    const asBook = bookOn() && !!document.querySelector('.cb-book');
+    g.uniform1f(gu.book, asBook ? 1 : 0); g.uniform4f(gu.stage, ...stage());
     g.drawArrays(g.TRIANGLES, 0, 3);
     if (boxes.length) {
       g.useProgram(boxP);
       g.uniform1i(bu.sky, 0); g.uniform1i(bu.blur, 1); g.uniform2f(bu.view, viewW, viewH); g.uniform4f(bu.img, cs.sx, cs.sy, cs.ox, cs.oy); g.uniform1f(bu.bgLod, bgLod);
       g.uniform2f(bu.res, W, H); g.uniform1f(bu.dpr, dpr);
+      const k = bookOn() ? stage()[2] / (isTall() ? TALL_W : 1672) : 1; g.uniform1f(bu.k, k);
       g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.enable(g.SCISSOR_TEST);
       for (const s of boxes) {
         g.scissor(Math.floor(s.cx0 * dpr), Math.floor(H - s.cy1 * dpr), Math.ceil((s.cx1 - s.cx0) * dpr), Math.ceil((s.cy1 - s.cy0) * dpr));
-        g.uniform4f(bu.box, s.x, s.y, s.w, s.h); g.uniform1f(bu.rad, s.r);
+        g.uniform2f(bu.fade, s.y < s.cy0 - 1 ? s.cy0 : -1e5, s.y + s.h > s.cy1 + 1 ? s.cy1 : 1e5);
+        g.uniform4f(bu.box, s.x, s.y, s.w, s.h); g.uniform1f(bu.rad, s.r * k);
         const c = s.side ? crystal.cut! : null;
         if (c) g.uniform3f(bu.cut, c[0] * s.side, c[1] * s.side, c[2] * s.side); else g.uniform3f(bu.cut, 0, 0, 1);
         g.drawArrays(g.TRIANGLES, 0, 3);
       }
       g.disable(g.SCISSOR_TEST); g.disable(g.BLEND);
     }
+    glow();
     if (!ready) { ready = true; requestAnimationFrame(() => document.documentElement.classList.add('gl-ready')); }
     const settling = Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.5;
     const active = performance.now() - lastInput < 2500;
@@ -341,7 +395,10 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   addEventListener('resize', onResize);
   // tarayıcı menüsünden yakınlaştırma: devicePixelRatio değişince de tuvali yeniden kur
   const vv = window.visualViewport;
-  vv?.addEventListener('resize', onResize);
+  // wait until the fingers stop: resizing the canvas during the gesture would stutter
+  let zoomT = 0;
+  const onZoom = () => { clearTimeout(zoomT); zoomT = window.setTimeout(onResize, 180); };
+  vv?.addEventListener('resize', onZoom);
   // yakınlaştırmada cam hiç değişmez (CSS yedeğine geçilmez); WebGL yalnız bağlam kaybında kapanır
   let lost = false;
   document.addEventListener('visibilitychange', onVis);
@@ -349,7 +406,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
   resize(); wake();
   return () => {
     running = false; cancelAnimationFrame(raf);
-    removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); vv?.removeEventListener('resize', onResize);
+    removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); clearTimeout(zoomT); vv?.removeEventListener('resize', onZoom);
     document.removeEventListener('visibilitychange', onVis); document.removeEventListener('scroll', onScroll, true); document.removeEventListener('touchmove', onScroll, true); ro.disconnect(); mo.disconnect(); modeObs.disconnect();
   };
 }

@@ -41,7 +41,7 @@ function chromeAt(nx: number, ny: number, nz: number): RGB {
 
 function canvas(w: number, h: number) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
-const S = 4;
+const S = 8; // sharp when zoomed in
 let ring: string | null = null, clasp: string | null = null;
 
 /** Cilt halkası: iki delik + deliklere giren yuvarlak krom boru + sayfaya düşen gölge. 80×36 birim. */
@@ -59,13 +59,13 @@ export function ringUrl(): string {
     ctx.strokeStyle = rim; ctx.lineWidth = 1.1 * S; ctx.beginPath(); ctx.ellipse(x * S, 22 * S, 8.6 * S, 4.9 * S, 0, 0, 7); ctx.stroke();
   }
   // boru: kübik Bezier → çoklu çizgi
-  const P = [[14, 22], [22, 3], [58, 3], [66, 22]];
+  const P = [[12, 21], [18, 14], [62, 14], [68, 21]];
   const pts: [number, number][] = [];
   for (let i = 0; i <= 160; i++) {
     const t = i / 160, m = 1 - t;
     pts.push([m * m * m * P[0][0] + 3 * m * m * t * P[1][0] + 3 * m * t * t * P[2][0] + t * t * t * P[3][0], m * m * m * P[0][1] + 3 * m * m * t * P[1][1] + 3 * m * t * t * P[2][1] + t * t * t * P[3][1]]);
   }
-  const R = 4.3;
+  const R = 5.6;
   const tube = canvas(W * S, H * S), tc = tube.getContext('2d')!, img = tc.createImageData(W * S, H * S);
   for (let py = 0; py < H * S; py++) {
     for (let px = 0; px < W * S; px++) {
@@ -162,7 +162,7 @@ let arch: string | null = null;
 export const ARCH = { W: 120, H: 160, T: 10 };
 export function archUrl(): string {
   if (arch) return arch;
-  const { W, H, T } = ARCH, K = 4;
+  const { W, H, T } = ARCH, K = 6;
   const out = canvas(W * K, H * K), ctx = out.getContext('2d')!;
   const img = ctx.createImageData(W * K, H * K), px = img.data;
   const R = W / 2, cx = W / 2;

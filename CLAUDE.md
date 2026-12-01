@@ -1,15 +1,16 @@
-# SU'rreal Magical Journal · 7.sujournal (English)
+# SU'rreal Magical Journal · 10sujournal (English)
 
-English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`, crystal/WebGL theme in `src/crystal/`. Dev: launch config `journal-5186` (port 5186; 5176 may be served by `~/Desktop/6journalsu`). Make sure the server runs from THIS folder, not `4sujournall`. Folder `~/Desktop/7.sujournal` (continues from `~/Desktop/4sujournall` → `~/Desktop/4magical journal` → `3su.journal` → `su magical journal2`; Turkish original: `~/Desktop/Su Kristal Defter`).
+English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`, crystal/WebGL theme in `src/crystal/`. Dev: launch config `journal-5190` (port 5190; 5188 belongs to `~/Desktop/8sujournal`, 5186 to `~/Desktop/7.sujournal`; 5176 may be served by `~/Desktop/6journalsu`). Make sure the server runs from THIS folder. Folder `~/Desktop/10sujournal` (copied from `~/Desktop/8sujournal` on 1 Dec 2026; earlier `7.sujournal` → `4sujournall` → `4magical journal` → `3su.journal` → `su magical journal2`; Turkish original: `~/Desktop/Su Kristal Defter`).
 
 ## ⚠️ Token economy (MANDATORY — read first)
+- NEVER spend tokens unnecessarily (gereksiz token harcama): do only what was asked, with the fewest tool calls and short replies; no extra checks, agents or screenshots that change nothing.
 - One task per chat: when a task is done, tell the user to start a NEW chat (long histories are the main cost). Never fork a long chat.
 - Do NOT re-read files; grep exact lines. Never open `public/collections.json`, `public/nft/`, `package-lock.json`, `node_modules/`, `ios/build/`; never dump long files or logs.
 - Edit in ONE batched script per round; type-check once. Screenshots only for a visible result, scale 0.5, never repeated.
 - No exploring beyond the request. Reply in Turkish, short: what changed, what is unverified.
 
 ## Repos & deploy
-- Current public app: repo `busrasuhaydar/7.sujournal` (remote `origin`, local `main`). Live: https://busrasuhaydar.github.io/7.sujournal/. Previous: `5sujournall` (remote `journal5`), `4sujournall` (`journal4`), `3su.journal` (`journal3su`), `su-magical-journal3` (`journal3`), `su-magical-journal2` (`journal2`).
+- Current public app: repo `busrasuhaydar/7.sujournal` (remote `journal7`, local `main`; 10sujournal has no repo of its own yet — do not push to `journal7` without being asked). Live: https://busrasuhaydar.github.io/7.sujournal/. Previous: `5sujournall` (remote `journal5`), `4sujournall` (`journal4`), `3su.journal` (`journal3su`), `su-magical-journal3` (`journal3`), `su-magical-journal2` (`journal2`).
 - GitHub Pages: `https://busrasuhaydar.github.io/<repo>/`, workflow `deploy.yml`; Vite base comes from the repo name. `.env` is committed and holds only the Supabase URL + anon key (never add secrets).
 - This Mac has two `gh` accounts; run `gh auth switch -u busrasuhaydar` before pushing. After a push check `gh run list`; if no run started, `gh workflow run deploy.yml`.
 
@@ -122,3 +123,40 @@ Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are ove
 - Goal: look as close as possible to the owner's reference image (pink flower background = owner's own upload).
 
 **Not tested**: real iPad, popups other than notifications, project and other inner pages with v16–v23.
+
+## Reference look (v24, not yet published)
+- `<html class="ref">` + last blocks of `crystal.css`: home layout/lettering/seven slim chrome rings/flowers after the owner's reference picture; glass is live WebGL (`rosePearl`, `rimBloom`, `stackedEdges` in `shaders.ts`) and must look rosy crystal on ANY background.
+- Rejected: cutting the reference picture into image assets (pixelates, ignores the background); big heavy rings. Menu icons round. Render DPR stays light (higher only when pinch-zoomed) — heavier froze the preview.
+- Computer screens (≥1100px, aspect ≥1.45): last block "reference geometry" places every part at the reference coordinates (1672×941).
+- **User verdict (30 Nov 2026), overrides "rosy crystal": the glass must NOT be pink** — it is real clear glass (`glassSlab`: refraction, Fresnel, thick-edge bands) that takes every colour from the background; reflections sample the background too. No tint constants in the shaders.
+- Computer layout is a fixed stage: the notebook keeps the reference's 1672×941 proportions at any window (≥1000px, aspect ≥1/1), centred (`--sw/--sh/--sx/--sy` in CSS = `stage()` in `scene.ts`). Rings are their own pass above the boxes (`RINGS`); ribbon, hinge, rail, petals are drawn in `BOOK`.
+- User verdicts: chrome stays the pearl pink-lilac `studio` (only the GLASS takes background colours, via `mirrored`); no opaque/milky faces or bands — scrolled pages hide the top-right buttons instead of cutting a strip.
+- **Current notebook on computers = the owner's picture** `public/crystal/notebook.png` (made from their black-background render: alpha from brightness, rings/ribbon solid), `.cb-art` in Shell, laid on the fixed stage; `.cb-left/.cb-right` are zoomed (~.94) to sit inside its openings. The procedural notebook/ring shaders were removed; `BOOK` only gives the two pages faint glass. This overrides the older "no image assets" verdict (owner supplied the image and asked for it).
+- User verdict (1 Dec 2026): keep the picture notebook down to phone size. All widths ≥761px use one scale: layout at 1672×941 CSS px, `zoom: var(--k)` on `.cb-book` / `.cb-art` (`fitNotebook` in `main.tsx`; `stage()` in `scene.ts`; BOX shader `uK`). Overrides the older ≥1000px/aspect notes.
+- 761–1100px must match the computer layout (menu with labels): old tablet icon-rail rules are scoped to `:where(html.editing, html:not(.ref))`, and `min-width:1101px` blocks have a `:where(html.ref:not(.editing))` copy right after them (edit both).
+
+## Current notebook & compact layouts (1 Dec 2026, not committed or published) — overrides older notes above
+- `public/crystal/notebook.png` (the owner's picture) is the notebook at every width: landscape = fixed 1672×941 stage (≥761px); upright windows and phones = rebuilt on a canvas by `src/crystal/tallBook.ts`. The older CSS phone rings/cover frames are hidden.
+- Upright (≥761px, aspect < 1.3, `html.tall`): design width 1000, height follows the window; glass between rings is stretched, one ring is cut out and repeated down the spine.
+- Phone (≤760px, `html.pbook`): same picture without its left cover (`narrow()`: spine + rings + right page, above the bottom bar); index tabs sit outside the right edge and must be fully on screen.
+- The picture must be redrawn whenever `.cb-art` appears (`onLoad={repaintBook}` in Shell), otherwise after sign-in the wide picture is squeezed over the content. Check layouts while signed in too.
+- Compact home (`.tall` / `.pbook`, last blocks of crystal.css): low wide date band with small art window; "What should I do now?" (`.hg-now`) and "Today’s Plan" (`.hg-plan`) always first, side by side, near-square, content scrolls inside; tighter panels, headings and buttons on all pages.
+- Page turn: copies keep the `cb-right` class and the live CSS zoom (`zoomOf` in pageTurn.ts); the leaf back stays see-through (the opaque one was rejected).
+- No sign-in bypass in code; the owner signs in themselves.
+
+**Open / not verified**
+- Overdue tasks do not fit the phone "Today’s Plan" box (asked: show only a "7 overdue tasks" line? no answer yet).
+- Background shifting on page change: not reproduced after the page-turn fix; owner has not confirmed.
+- Safari, a real phone, 320px, edit mode in the new layouts, project/calendar sub-page turns.
+
+## v25 (1 Dec 2026, not committed or published) — overrides older notes above
+- User rules: buttons and glass never touch (top buttons have their own strip above `.cb-scroll`); no needless gaps at any size; art window = full height of the hero box (quote hidden); popups near-opaque; phone tabs keep an edge margin, bottom bar slim.
+- View mode packs free layouts (`packFree` in `freeform.tsx`: natural heights, no holes); edit mode shows the saved layout.
+- The binding in `notebook.png` is cleaned at run time (`cleanRod`, `WIRE` in `tallBook.ts`), on every screen shape.
+- Not checked: edit mode, 375px, pages other than Home / Day / Calendar month / Ideas.
+
+## v26 (1 Dec 2026) — overrides older notes above
+- No frosted pane on the right page (owner: "silly opacity"); only a soft edgeless veil behind the menu (`book()` in `shaders.ts`).
+- Scrolled content fades at the page edges (CSS mask on `.cb-scroll` + `uFade` in the BOX shader); never a hard slice under the top buttons.
+- Last blocks of `crystal.css`: nothing wider than its page, home boxes grow with content (no fixed heights), saved-height boxes scroll inside, phone/320px rules.
+- Public repo for this folder: `busrasuhaydar/10sujournal` (remote `journal10`).

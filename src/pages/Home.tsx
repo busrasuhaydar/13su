@@ -254,7 +254,7 @@ export default function Home() {
           {lay.items.map((it) => {
             const c = custom.find((x) => x.id === it.id);
             return (
-              <EditableItem key={it.id} item={it} lay={lay} className="hg-card"
+              <EditableItem key={it.id} item={it} lay={lay} className={`hg-card hg-${it.id}`}
                 extra={c && <button type="button" className="ed-btn" aria-label={`Remove ${it.name}`} title="Remove card" onClick={() => lay.set((l) => ({ ...l, custom: (l.custom ?? []).filter((x) => x.id !== c.id), order: (l.order ?? []).filter((x) => x !== c.id) }))}><Trash2 size={14} /></button>}>
                 {c ? (
                   <section className="glass panel">

@@ -64,11 +64,31 @@ import { CAL } from './lib/defs';
 import { LegacyRedirect } from './lib/legacyRoutes';
 import { bakeBoxGlass } from './crystal/boxGlass';
 import { paintTitles } from './crystal/titleHues';
+import { isPhone, isTall, paintTallBook, TALL_W } from './crystal/tallBook';
 
 bakeBoxGlass();
 paintTitles();
 function CalendarDefault() { return <Navigate to={`/calendar/${CAL.view}`} replace />; }
 
+// computer and tablet: one scale for the whole notebook, centred in the window (down to phone size)
+function fitNotebook() {
+  const tall = isTall(), st = document.documentElement.style;
+  const k = tall ? innerWidth / TALL_W : Math.min(innerWidth / 1672, innerHeight / 941);
+  document.documentElement.classList.toggle('tall', tall);
+  document.documentElement.classList.toggle('pbook', isPhone());
+  st.setProperty('--th', `${innerHeight / k}px`);
+  paintTallBook(innerHeight / k);
+  st.setProperty('--k', String(k));
+  st.setProperty('--sx', `${(innerWidth / k - 1672) / 2}px`);
+  st.setProperty('--sy', `${(innerHeight / k - 941) / 2}px`);
+}
+fitNotebook();
+addEventListener('resize', fitNotebook);
+// once the page is scrolled, the top-right buttons step aside (see `.ref-scrolled` in crystal.css)
+document.addEventListener('scroll', (e) => {
+  const el = e.target as HTMLElement;
+  if (el.classList?.contains('cb-scroll')) el.classList.toggle('ref-scrolled', el.scrollTop > 4);
+}, { capture: true, passive: true });
 function CrystalCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => startCrystal(ref.current!), []);

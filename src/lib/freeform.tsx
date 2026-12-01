@@ -165,6 +165,32 @@ export function tidyFree(m: FreeMap, gap: number, W: number): FreeMap {
   }
   return toMap(ps, W);
 }
+/** Compact view (outside edit mode): in the saved order every box takes the highest free spot, widens into unused
+ *  room beside it, and the last box of a column reaches the common bottom line. No holes, nothing touches. */
+export function packFree(m: FreeMap, gap: number, W: number): FreeMap {
+  const placed: Px[] = [];
+  const across = (a: Px, b: Px) => a.x < b.x + b.w + gap - 1 && b.x < a.x + a.w + gap - 1;
+  const beside = (a: Px, b: Px) => a.y < b.y + b.h + gap - 1 && b.y < a.y + a.h + gap - 1;
+  for (const o of toPx(m, W).sort((a, b) => a.y - b.y || a.x - b.x)) {
+    o.w = Math.min(o.w, W);
+    const xs = [o.x, 0, W - o.w, ...placed.flatMap((p) => [p.x, p.x + p.w + gap])].filter((x) => x >= -1 && x + o.w <= W + 1);
+    let best = { x: 0, y: Infinity };
+    for (const x of xs) {
+      const y = placed.reduce((n, p) => (across({ ...o, x }, p) ? Math.max(n, p.y + p.h + gap) : n), 0);
+      if (y < best.y - 1 || (y < best.y + 1 && Math.abs(x - o.x) < Math.abs(best.x - o.x))) best = { x: Math.max(0, x), y };
+    }
+    o.x = best.x; o.y = best.y; placed.push(o);
+  }
+  for (const o of [...placed].sort((a, b) => a.x - b.x)) {
+    const near = placed.filter((p) => p !== o && beside(o, p));
+    const left = near.filter((p) => p.x + p.w <= o.x + 1).reduce((n, p) => Math.max(n, p.x + p.w + gap), 0);
+    const right = near.filter((p) => p.x >= o.x + o.w - 1).reduce((n, p) => Math.min(n, p.x - gap), W);
+    o.w = right - left; o.x = left;
+  }
+  const bottom = placed.reduce((n, p) => Math.max(n, p.y + p.h), 0);
+  for (const o of placed) if (bottom - o.y - o.h <= 200 && !placed.some((p) => p !== o && p.y > o.y && across(o, p))) o.h = bottom - o.y;
+  return toMap(placed, W);
+}
 /** Natural height of a box's content (what it needs without empty space), measured from its children. */
 function contentHeight(el: HTMLElement): number {
   const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
@@ -252,7 +278,23 @@ function paintFree(main: HTMLElement, list: { el: HTMLElement; key: string; alt:
       for (const k of Object.keys(shown)) if (k !== it.key && shown[k].y >= v.y + v.h - 1) shown[k] = { ...shown[k], y: shown[k].y - cut };
     }
     const live = Object.fromEntries(items.filter((i) => shown[i.key] && !i.hidden).map((i) => [i.key, shown[i.key]]));
-    shown = { ...shown, ...resolveFree(live, null, Math.min(gap, 24), g.W) };
+    const g2 = Math.min(Math.max(gap, 16), 24);
+    if (document.documentElement.classList.contains('editing')) shown = { ...shown, ...resolveFree(live, null, g2, g.W) };
+    else {
+      // every box takes exactly the height its content needs at the width it really gets: pack, measure, pack again
+      const measure = (m: FreeMap) => Object.fromEntries(Object.entries(live).map(([k, v]) => {
+        const t = items.find((i) => i.key === k)!.t;
+        t.classList.add('fx-abs');
+        setVar(t, '--fx-wd', `${Math.round(m[k].w * g.W)}px`); setVar(t, '--fx-ht', 'auto');
+        return [k, { ...v, h: Math.max(MIN_H, t.offsetHeight) }];
+      }));
+      let packed = packFree(measure(live), g2, g.W);
+      packed = packFree(measure(packed), g2, g.W);
+      // the second pack may have changed a width: measure once more and let anything too close move down
+      const last = measure(packed);
+      const fixed = Object.fromEntries(Object.entries(packed).map(([k, v]) => [k, { ...v, h: Math.max(v.h, last[k].h) }]));
+      shown = { ...shown, ...resolveFree(fixed, null, g2, g.W) };
+    }
   }
   let maxB = 0;
   Object.entries(shown).forEach(([k, v]) => { if (items.some((i) => i.key === k && !i.hidden)) maxB = Math.max(maxB, v.y + v.h); });

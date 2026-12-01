@@ -15,6 +15,7 @@ import { EditBar, EditModeProvider, EditToggle } from '../lib/layout';
 import { CAL, applyCalendar, applyDefs, applyLook } from '../lib/defs';
 import { NAV } from '../crystal/Nav';
 import { playPageTurn } from '../crystal/pageTurn';
+import { repaintBook } from '../crystal/tallBook';
 import { PageCorners } from '../crystal/PageCorners';
 import { useApplyBackground, useLookUrl } from '../crystal/look';
 import { NotificationBell } from './NotificationBell';
@@ -147,6 +148,7 @@ function ShellInner() {
   return (
     <div className="cb-stage">
       <Intro />
+      <img className="cb-art" onLoad={repaintBook} src={`${import.meta.env.BASE_URL}crystal/notebook.png`} alt="" aria-hidden="true" draggable={false} />
       <div className="cb-book" data-glass="cover">
         <aside className="cb-left" data-glass="left">
           <div className="cr-who">
@@ -165,7 +167,7 @@ function ShellInner() {
             <p className="cr-motto" aria-hidden="true">Dream,<br />Plan,<br />Create… <span>♡</span></p>
           </div>
         </aside>
-        <div className="cb-spine" data-glass="spine" aria-hidden="true"><i><Ring /></i><i><Ring /></i><i><Ring /></i><i><Ring /></i><i><Ring /></i></div>
+        <div className="cb-spine" data-glass="spine" aria-hidden="true">{Array.from({ length: 4 }, (_, i) => <i key={i}><Ring /></i>)}</div>
         <section className="cb-right" data-glass="page">
           <header className="cb-top">
             <Link to="/" className="cr-medal cr-medal-top" aria-label="Home">{medalAva ? <img className="cr-medal-ava" src={medalAva} alt="" /> : <span className="cr-medal-t">SU</span>}</Link>

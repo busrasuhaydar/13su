@@ -114,7 +114,7 @@ export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
   const collapsed = new Set<string>();
   let cur: string | null = null;
   const nftOn = useNftEnabled();
-  const rows = lay.items.filter((it) => !(hideHome && it.id === '/' && !lay.layout.order?.includes('/') && !on) && (nftOn || it.id !== '/collections')).map((it) => { if (gIds.has(it.id)) { cur = it.id; return { it, g: null as string | null }; } return { it, g: cur }; });
+  const rows = lay.items.filter((it) => !(hideHome && !document.documentElement.classList.contains('ref') && it.id === '/' && !lay.layout.order?.includes('/') && !on) && (nftOn || it.id !== '/collections')).map((it) => { if (gIds.has(it.id)) { cur = it.id; return { it, g: null as string | null }; } return { it, g: cur }; });
   // a folded group still shows the page you are on
   const isOn = (id: string) => { const n = navBy.get(id); return n ? isActive(loc.pathname, n) : loc.pathname === pinBy.get(id)?.href; };
   const folded = (id: string, g: string | null) => !!g && collapsed.has(g) && !isOn(id);
