@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, CalendarPlus, ChevronLeft, ChevronRight, EyeOff, Lightbulb, ListPlus, Plus, Search, Sparkles, Trash2, UserRound, BookHeart, FolderHeart } from 'lucide-react';
+import { ArrowRight, Check, Mail, MailCheck, CalendarPlus, ChevronLeft, ChevronRight, EyeOff, Lightbulb, ListPlus, Plus, Search, Sparkles, Trash2, UserRound, BookHeart, FolderHeart } from 'lucide-react';
 import { useWeather } from '../components/Shell';
 import { useEditors } from '../components/Editors';
 import { useMasonry } from '../lib/masonry';
@@ -479,15 +479,15 @@ function Routines() {
   const save = useSaveTask();
   const { openTask } = useEditors();
   const [adding, setAdding] = useState(false);
-  const [f, setF] = useState({ title: '', day: today, time: '09:00', rrule: '', rem: '0' });
+  const [f, setF] = useState({ title: '', day: today, time: '09:00', rrule: '', rem: '0', email: false });
   if (!hp.visible('routines')) return null;
   async function add() {
     if (!f.title.trim()) return toast.fail(new Error('What should we remind you of? Write a title.'));
     try {
       const [h, m] = f.time.split(':').map(Number);
       const starts_at = f.time ? toInstant(f.day || today, h * 60 + m) : null;
-      await save.mutateAsync({ title: f.title.trim(), due_date: f.day || today, starts_at, ends_at: starts_at ? new Date(Date.parse(starts_at) + 15 * 60000).toISOString() : null, rrule: f.rrule || null, category: 'Personal', priority: 'medium', status: 'todo', reminderMinutes: Number(f.rem) });
-      toast.ok('Reminder added'); setF({ title: '', day: today, time: '09:00', rrule: '', rem: f.rem }); setAdding(false);
+      await save.mutateAsync({ title: f.title.trim(), due_date: f.day || today, starts_at, ends_at: starts_at ? new Date(Date.parse(starts_at) + 15 * 60000).toISOString() : null, rrule: f.rrule || null, notify_email: f.email, category: 'Personal', priority: 'medium', status: 'todo', reminderMinutes: Number(f.rem) });
+      toast.ok('Reminder added'); setF({ title: '', day: today, time: '09:00', rrule: '', rem: f.rem, email: f.email }); setAdding(false);
     } catch (x) { toast.fail(x); }
   }
   return (
@@ -504,7 +504,7 @@ function Routines() {
             <select id="rm-rr" className="select" value={f.rrule} onChange={(e) => setF({ ...f, rrule: e.target.value })}>{Object.entries(RRULE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             <select id="rm-rem" className="select" value={f.rem} onChange={(e) => setF({ ...f, rem: e.target.value })}>{REMINDER_OPTIONS.filter(([k]) => k !== '').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </div>
-          <div className="row"><button type="button" className="btn btn-primary btn-sm" onClick={add} disabled={save.isPending}><Check size={14} />Save</button><button type="button" className="btn btn-glass btn-sm" onClick={() => openTask({ due_date: f.day || today, rrule: f.rrule || null, title: f.title })}><ListPlus size={14} />Details</button></div>
+          <div className="row"><button type="button" className={`btn btn-sm ${f.email ? 'btn-primary' : 'btn-glass'}`} aria-pressed={f.email} onClick={() => setF({ ...f, email: !f.email })}>{f.email ? <MailCheck size={14} /> : <Mail size={14} />}{f.email ? 'Email reminder on' : 'Also email me'}</button><button type="button" className="btn btn-primary btn-sm" onClick={add} disabled={save.isPending}><Check size={14} />Save</button><button type="button" className="btn btn-glass btn-sm" onClick={() => openTask({ due_date: f.day || today, rrule: f.rrule || null, title: f.title })}><ListPlus size={14} />Details</button></div>
         </div>
       )}
       {!rows.length && !adding && <p className="small muted" style={{ margin: 0 }}>No recurring reminders yet. Use “Add” to set up a repeating (daily, weekly, monthly) or one-time reminder.</p>}
@@ -513,10 +513,14 @@ function Routines() {
           <div key={t.id} className={`routine${days <= 1 ? ' soon' : ''}`}>
             <div style={{ minWidth: 0, cursor: 'pointer' }} role="button" tabIndex={0} onClick={() => openTask(t)} onKeyDown={(e) => e.key === 'Enter' && openTask(t)}>
               <b>{t.title}</b>
-              <div className="small muted">{last ? `Last: ${formatShort(dayKeyOf(last.completed_at!))} · ` : ''}Next: {formatShort(t.due_date!)} · {days < 0 ? `${-days} days overdue` : days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}{every > 1 ? `· every ${every} days` : ''}</div>
+              <div className="small muted">{last ? `Last: ${formatShort(dayKeyOf(last.completed_at!))} · ` : ''}Next: {formatShort(t.due_date!)} · {days < 0 ? `${-days} days overdue` : days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}{every > 1 ? ` · every ${every} days` : ''}{t.notify_email ? ' · ✉' : ''}</div>
             </div>
-            <button type="button" className="btn btn-primary btn-sm" disabled={days > 1} title={days > 1 ? 'You can mark it when it’s due' : 'Done'}
-              onClick={async () => { try { await complete.mutateAsync({ id: t.id, done: true }); toast.ok('Done, next date is ready'); } catch (x) { toast.fail(x); } }}><Check size={14} />Done</button>
+            <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+              <button type="button" className={`btn btn-sm ${t.notify_email ? 'btn-primary' : 'btn-glass'}`} aria-pressed={!!t.notify_email} aria-label={t.notify_email ? 'Email reminder on' : 'Also email me'}
+                onClick={async () => { try { await save.mutateAsync({ id: t.id, title: t.title, notify_email: !t.notify_email }); toast.ok(t.notify_email ? 'Email reminder off' : 'Email reminder on'); } catch (x) { toast.fail(x); } }}>{t.notify_email ? <MailCheck size={14} /> : <Mail size={14} />}</button>
+              <button type="button" className={`btn btn-sm ${days <= 1 ? 'btn-primary' : 'btn-glass'}`} title={days > 1 ? 'Done early? The next date counts from today' : 'Done'}
+                onClick={async () => { try { await complete.mutateAsync({ id: t.id, done: true }); toast.ok('Done, next date is ready'); } catch (x) { toast.fail(x); } }}><Check size={14} />Done</button>
+            </span>
           </div>
         ))}
       </div>

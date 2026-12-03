@@ -149,7 +149,7 @@ export function TimeGrid({ days, items, allDay, holidays, onMove, onOpen, onCrea
             const cls = p.kind === 'event' ? `event ${p.rec.kind}` : 'task';
             return (
               <div key={`${p.kind}-${p.rec.id}-${p.col}`} className={`tg-item ${cls}${done ? ' done' : ''}${isDrag ? ' dragging' : ''}`}
-                style={{ top: top(p.start) + 8, height: Math.max((p.end - p.start) * minPx - 2, 20),
+                style={{ top: top(p.start) + 8, minHeight: Math.max((p.end - p.start) * minPx - 2, 20),
                   left: `calc(${p.col * w + (p.lane * w) / p.lanes}% + 3px)`, width: `calc(${w / p.lanes}% - 6px)`, right: 'auto', opacity: isDrag ? 0.35 : undefined }}
                 onPointerDown={(e) => down(e, p, 'move')}
                 onKeyDown={(e) => { if (e.key === 'Enter') onOpen(p); }}
@@ -158,7 +158,7 @@ export function TimeGrid({ days, items, allDay, holidays, onMove, onOpen, onCrea
                 <b className="tg-title">{p.rec.title}</b>
                 {(() => {
                   const desc = p.rec.description?.replace(/[*_~={}|#>`[\]]/g, '').trim();
-                  const tall = (p.end - p.start) * minPx >= 46;
+                  const tall = true;
                   const tags = p.kind === 'task'
                     ? [<span key="p" className={`tg-tag pr-${p.rec.priority}`}>{PRIORITY_LABEL[p.rec.priority]}</span>, ...(p.rec.category ? [<span key="c" className="tg-tag cat">{p.rec.category}</span>] : [])]
                     : p.rec.location ? [<span key="l" className="tg-tag cat">📍 {p.rec.location}</span>] : [];

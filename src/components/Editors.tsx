@@ -1,5 +1,6 @@
 // Task ve etkinlik düzenleyicileri. Her sayfa aynı formu kullanır, aynı kaydı düzenler.
 import { RuleBuilder } from './RuleBuilder';
+import { Mail, MailCheck } from 'lucide-react';
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from 'react';
 import { useProjects, useSaveEvent, useSaveTask, useSoftDelete, useCompleteTask, useTasks } from '../lib/data';
 import { dayKeyOf, hhmm, minutesOf, parseHHMM, toInstant, todayKey, type DayKey } from '../lib/dates';
@@ -44,7 +45,7 @@ function TaskEditor({ draft, onClose }: { draft: TaskDraft; onClose: () => void 
     title: draft.title ?? '', description: draft.description ?? '', day: startDay,
     start: draft.starts_at ? hhmm(minutesOf(draft.starts_at)) : '', end: draft.ends_at ? hhmm(minutesOf(draft.ends_at)) : '',
     priority: (draft.priority ?? 'medium') as Priority, category: draft.category ?? '', project_id: draft.project_id ?? '',
-    rrule: draft.rrule ?? '', status: (draft.status ?? 'todo') as TaskStatus, reminder: draft.id ? '' : getPref('defaultReminder', ''), parent_task_id: draft.parent_task_id ?? '',
+    rrule: draft.rrule ?? '', status: (draft.status ?? 'todo') as TaskStatus, reminder: draft.id ? '' : getPref('defaultReminder', ''), parent_task_id: draft.parent_task_id ?? '', email: !!draft.notify_email,
   });
   const allTasks = useTasks();
   const [err, setErr] = useState('');
@@ -65,7 +66,7 @@ function TaskEditor({ draft, onClose }: { draft: TaskDraft; onClose: () => void 
       await save.mutateAsync({
         id: draft.id, title: f.title.trim(), description: f.description.trim() || null, due_date: f.day || null,
         starts_at, ends_at, priority: f.priority, category: f.category || null, project_id: f.project_id || null,
-        rrule: f.rrule || null, status: f.status, parent_task_id: f.parent_task_id || null, opportunity_id: draft.opportunity_id ?? null, completed_at: f.status === 'done' ? draft.completed_at ?? new Date().toISOString() : null,
+        rrule: f.rrule || null, notify_email: f.email, status: f.status, parent_task_id: f.parent_task_id || null, opportunity_id: draft.opportunity_id ?? null, completed_at: f.status === 'done' ? draft.completed_at ?? new Date().toISOString() : null,
         reminderMinutes: f.reminder === '' ? (draft.id ? null : undefined) : Number(f.reminder),
       });
       toast.ok(draft.id ? 'Task updated' : 'Task added'); onClose();
@@ -93,6 +94,7 @@ function TaskEditor({ draft, onClose }: { draft: TaskDraft; onClose: () => void 
           <Field label="Reminder"><select id="t-rem" className="select" value={f.reminder} onChange={set('reminder')}>{REMINDERS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
           <Field label="Status"><select id="t-st" className="select" value={f.status} onChange={set('status')}>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         </div>
+        <div className="row mail-opt"><button type="button" className={`btn btn-sm ${f.email ? 'btn-primary' : 'btn-glass'}`} aria-pressed={f.email} onClick={() => setF((s) => ({ ...s, email: !s.email }))}>{f.email ? <MailCheck size={14} /> : <Mail size={14} />}{f.email ? 'Email reminder on' : 'Also email me'}</button><span className="small muted">{f.day ? 'In-app reminder the day before and on the day (09:00) is automatic.' : 'Set a date to get reminders.'}</span></div>
         {f.rrule && !(f.rrule in RRULE_LABEL) && <RuleBuilder value={f.rrule} start={f.day} onChange={(rrule) => setF((s) => ({ ...s, rrule }))} />}
         {f.project_id && <Field label="Parent task (if this is a subtask)"><select id="t-parent" className="select" value={f.parent_task_id} onChange={set('parent_task_id')}><option value="">No parent task</option>{(allTasks.data ?? []).filter((t) => t.project_id === f.project_id && t.id !== draft.id && !t.parent_task_id && t.status !== 'cancelled').map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select></Field>}
         {draft.id && !f.parent_task_id && <div className="card"><Subtasks parent={{ id: draft.id, project_id: f.project_id || null, priority: f.priority }} /></div>}

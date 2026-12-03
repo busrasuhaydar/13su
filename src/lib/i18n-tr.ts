@@ -2139,5 +2139,11 @@ export const TR: Record<string, string> = {
 "Menu done": "Menü tamam",
 "Boxes stay lined up. Drag the dots grip to reorder; drag an edge or corner to resize any box.": "Kutular hizalı sırada kalır. Sıralamak için noktalı tutamacı sürükle; boyutlandırmak için herhangi bir kutunun kenarını ya da köşesini çek.",
 "Put any box anywhere, at any size. Others make room, edges line up, nothing overlaps.": "Her kutuyu istediğin yere, istediğin boyutta koy. Diğerleri yer açar, kenarlar hizalanır, hiçbir şey üst üste binmez.",
-"No rules: any place, any size, boxes may overlap.": "Kural yok: istediğin yer, istediğin boyut, kutular üst üste binebilir."
+"No rules: any place, any size, boxes may overlap.": "Kural yok: istediğin yer, istediğin boyut, kutular üst üste binebilir.",
+  "Email reminder on": "E-posta hatırlatması açık",
+  "Also email me": "E-posta ile de bildir",
+  "Email reminder off": "E-posta hatırlatması kapalı",
+  "In-app reminder the day before and on the day (09:00) is automatic.": "Bir gün önce ve o gün (09:00) uygulama içi hatırlatma otomatik gelir.",
+  "Set a date to get reminders.": "Hatırlatma almak için bir tarih seç.",
+  "Done early? The next date counts from today": "Erken mi yaptın? Sonraki tarih bugünden sayılır",
 };

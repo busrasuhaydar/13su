@@ -4251,3 +4251,11 @@ html #root#root .cr-nav.ed-nav .ed-chrome .ed-btn { width: 28px !important; heig
   html.pbook #root#root .main .cr-hero h1 :is(.d1, .d2) { font-size: calc(19px * var(--ts, 1)) !important; }
 }
 html #root#root .ed-dock .fx-gap { order: 9; }
+
+/* Hourly plan: a block grows with its text (never cut); reminder rows + task email option */
+html #root#root .tg .tg-item { height: auto !important; overflow: visible !important; z-index: 2; }
+html #root#root .tg .tg-item:hover, html #root#root .tg .tg-item:focus-visible { z-index: 5; }
+html #root#root .tg .tg-item :is(.tg-title, .tg-desc) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; display: block; -webkit-line-clamp: unset !important; max-height: none !important; }
+html #root#root .tg .tg-item .tg-tags { flex-wrap: wrap; }
+html #root#root .routine > .row { flex-shrink: 0; }
+html #root#root .mail-opt { gap: 10px; align-items: center; flex-wrap: wrap; }

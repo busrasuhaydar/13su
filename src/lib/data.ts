@@ -250,7 +250,7 @@ export function useSaveTask() {
         ? supabase.from('tasks').update(row).eq('id', t.id).select().single()
         : supabase.from('tasks').insert(row).select().single());
       if (reminderMinutes != null) {
-        await run(supabase.from('reminders').delete().eq('task_id', saved.id).is('sent_at', null));
+        await run(supabase.from('reminders').delete().eq('task_id', saved.id).is('sent_at', null).eq('auto', false));
         const base = saved.starts_at ?? (saved.due_date ? toInstant(saved.due_date, 9 * 60) : null);
         if (base && reminderMinutes >= 0) {
           await run(supabase.from('reminders').insert({ task_id: saved.id, remind_at: new Date(new Date(base).getTime() - reminderMinutes * 60000).toISOString() }));
@@ -266,7 +266,7 @@ export function useCompleteTask() {
   return useMutation({
     mutationFn: async ({ id, done }: { id: string; done: boolean }) => {
       if (done) return run(supabase.rpc('complete_task', { p_id: id }));
-      return run(supabase.from('tasks').update({ status: 'todo', completed_at: null }).eq('id', id));
+      return run(supabase.rpc('uncomplete_task', { p_id: id }));
     },
     onSuccess: () => invalidateTasks(qc),
   });
