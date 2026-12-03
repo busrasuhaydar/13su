@@ -25,12 +25,12 @@ export function useNftEnabled() {
 }
 export function useNfts() {
   const on = useNftEnabled();
-  return useQuery({ queryKey: ['nft-data', 'local-v3', on], staleTime: 6 * 3600_000, queryFn: async (): Promise<NftData> => {
+  return useQuery({ queryKey: ['nft-data', 'local-v4', on], staleTime: 6 * 3600_000, queryFn: async (): Promise<NftData> => {
     if (!on) return { collections: [], items: [] };
     const d: NftData = await (await fetch(`${import.meta.env.BASE_URL}collections.json`, { cache: 'no-cache' })).json();
     // use the copies stored in this site first (fast everywhere, kept on the device); remote URLs stay as fallback
     const base = assetBase; // native app: images come from the website, not the app bundle
-    d.items.forEach((i) => { i.thumbRemote = i.thumb; if (i.lt) i.thumb = base + i.lt; if (i.lf) i.full = base + i.lf; });
+    d.items.forEach((i) => { i.thumbRemote = i.thumb; if (i.lt) i.thumb = base + i.lt; else if (i.lf) i.thumb = base + i.lf; /* no stored preview: the stored full copy (the remote preview may be gone) */ if (i.lf) i.full = base + i.lf; });
     const n = new Map<string, number>(); d.items.forEach((i) => n.set(i.c, (n.get(i.c) ?? 0) + 1));
     d.collections.sort((a, b) => (n.get(b.slug) ?? 0) - (n.get(a.slug) ?? 0));
     return d;

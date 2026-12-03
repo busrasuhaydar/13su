@@ -3,7 +3,7 @@
 // Arkaplan: public/arkaplan.webp bir kez dokuya yüklenir ("cover"; mobilde şatoya odaklı). Cam geçişi ≤30 fps (mobilde 24),
 // sekme gizliyken durur, "hareketi azalt" ve sade modda yalnızca değişiklik olunca tek kare çizilir. WebGL2 yoksa html.no-gl → CSS cam + CSS arkaplan.
 import { BLOOM, BLUR, BOX, BRIGHT, GLASS, MAX_SLABS, VERT } from './shaders';
-import { isTall, TALL_W } from './tallBook';
+import { BOOK_FIT, bookTop, isTall, TALL_W } from './tallBook';
 import { getPref } from '../lib/prefs';
 
 // Görselde şatonun yeri (0..1, sol üst köken): gövde x 0.67–0.95, taban y≈0.62
@@ -16,7 +16,7 @@ const focusX = (va: number) => { if (custom) return 0.5; const t = Math.min(Math
 type Kind = { r: number; bevel: number; frost: number; milk: number; thick: number; shadow: number; rim: number; irid: number };
 const KINDS: Record<string, Kind> = {
   cover: { r: 34, bevel: 30, frost: 0.03, milk: 0.04, thick: 34, shadow: 1, rim: 1.35, irid: 0.8 },
-  page: { r: 26, bevel: 22, frost: 0.08, milk: 0.07, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.5 },
+  page: { r: 26, bevel: 22, frost: 0, milk: 0, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.5 },
   left: { r: 26, bevel: 22, frost: 0.2, milk: 0.16, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.6 },
   spine: { r: 14, bevel: 9, frost: 0.15, milk: 0.08, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
   dock: { r: 30, bevel: 14, frost: 0.25, milk: 0.08, thick: 18, shadow: 0.9, rim: 1, irid: 0.7 },
@@ -172,6 +172,8 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
     for (const { el, clip, r, part } of boxEls) {
       const side = sideOf(part, holding);
       if (side === null || (part && el.style.visibility === 'hidden')) continue;
+      // inside a closed <details> (not its summary): hidden, yet the browser still reports a box → no glass
+      if (el.parentElement?.closest('details:not([open])') && !el.closest('summary')) continue;
       const b = el.getBoundingClientRect();
       if (b.width < 8 || b.height < 8 || b.bottom < 0 || b.top > viewH) continue;
       let cx0 = Math.max(0, b.left), cy0 = Math.max(0, b.top), cx1 = Math.min(viewW, b.right), cy1 = Math.min(viewH, b.bottom);
@@ -266,21 +268,64 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
 
   // computer screens in the reference layout: the whole notebook is one drawing (keep in step with crystal.css "reference geometry")
   const wide = matchMedia('(min-width: 761px)');
-  const bookOn = () => { const c = document.documentElement.classList; return wide.matches && c.contains('ref') && !c.contains('editing'); };
+  // html.crys = the crystal notebook (no picture): same stage and layout, but the cover/page/spine are drawn as live glass slabs
+  const crys = () => document.documentElement.classList.contains('crys');
+  const staged = () => wide.matches && document.documentElement.classList.contains('ref');
+  const bookOn = () => staged() && !crys();
   // phones draw the picture notebook too, so its cover and page slabs are skipped
-  const pictured = () => bookOn() || (document.documentElement.classList.contains('pbook') && document.documentElement.classList.contains('ref') && !document.documentElement.classList.contains('editing'));
+  const pictured = () => !crys() && (bookOn() || (document.documentElement.classList.contains('pbook') && document.documentElement.classList.contains('ref')));
   const IN_BOOK = new Set(['cover', 'page', 'left', 'spine']);
 
+  /** screen px per layout px of the notebook */
+  const bookS = () => (document.documentElement.classList.contains('pbook') ? 1 : isTall() ? innerWidth / TALL_W : stage()[2] / 1672);
+  /** the crystal notebook's glass parts [kind, x, y, w, h] around the laid-out pages (screen px) */
+  function crystalBook(): [string, number, number, number, number][] | null {
+    const R = document.querySelector('.cb-right')?.getBoundingClientRect();
+    if (!R || R.width < 2) return null;
+    const L = document.querySelector('.cb-left')?.getBoundingClientRect();
+    const s = bookS(), p = 30 * s, P = 16 * s;
+    const out: [string, number, number, number, number][] = [];
+    const top = R.top - p, bot = R.bottom + p;
+    if (L && L.width > 2) {
+      const lt = Math.min(L.top, R.top) - p, lb = Math.max(L.bottom, R.bottom) + p;
+      const mid0 = L.right + p, mid1 = R.left - p;
+      out.push(['cover', L.left - p - P, lt - P, R.right + p + P - (L.left - p - P), lb - lt + 2 * P]);
+      out.push(['left', L.left - p, lt, Math.max(mid0, (L.right + R.left) / 2 - 8 * s) - (L.left - p), lb - lt]);
+      out.push(['spine', Math.min(mid0, (L.right + R.left) / 2 - 8 * s), lt + 22 * s, Math.max(mid1 - mid0, 16 * s), lb - lt - 44 * s]);
+      out.push(['page', Math.min(mid1, (L.right + R.left) / 2 + 8 * s), lt, R.right + p - Math.min(mid1, (L.right + R.left) / 2 + 8 * s), lb - lt]);
+    } else if (document.documentElement.classList.contains('pbook')) {
+      // phone: the cover fills the notebook's place (the picture's box, clear of the index tabs), the page sits inside it
+      const A = document.querySelector('.cb-art')?.getBoundingClientRect();
+      const q = 8;
+      if (A && A.width > 2) out.push(['cover', A.left + 2, A.top + 2, A.width - 6, A.height - 4]);
+      out.push(['spine', (A?.left ?? 0) + 8, R.top + 24, Math.max(R.left - q - (A?.left ?? 0) - 10, 6), R.height - 48]);
+      out.push(['page', R.left - q, R.top - q, R.width + 2 * q, R.height + 2 * q]);
+    } else {
+      out.push(['cover', R.left - p - P, top - P, R.width + 2 * (p + P), bot - top + 2 * P]);
+      out.push(['page', R.left - p, top, R.width + 2 * p, bot - top]);
+    }
+    return out;
+  }
   /** where the notebook sits: the reference picture's proportions, as large as fits, centred (CSS: --sw / --sh) */
-  const stage = () => { if (isTall()) return [0, 0, innerWidth, innerHeight] as const; const w = Math.min(innerWidth, (innerHeight * 1672) / 941), h = (w * 941) / 1672; return [(innerWidth - w) / 2, (innerHeight - h) / 2, w, h] as const; };
+  const stage = () => { const T = bookTop(); if (isTall()) return [0, T, innerWidth, innerHeight - T] as const; const w = Math.min(innerWidth, ((innerHeight - T) * 1672) / 941) * BOOK_FIT, h = (w * 941) / 1672; return [(innerWidth - w) / 2, T + (innerHeight - T - h) / 2, w, h] as const; };
   function measure() {
     const asBook = bookOn() && !!document.querySelector('.cb-book');
     const els = document.querySelectorAll<HTMLElement>('[data-glass]');
     let n = 0;
+    // crystal notebook (no picture): cover, left page, spine and right page drawn as one joined notebook around the
+    // laid-out pages; the pages reach a little past their content so no box ever touches the page glass
+    const drawnBook = crys() && (staged() || document.documentElement.classList.contains('pbook')) ? crystalBook() : null;
+    if (drawnBook) for (const [kind, x, y, w, h] of drawnBook) {
+      const k = KINDS[kind]; if (!k) continue;
+      rects.set([x, y, w, h], n * 4); clips.set([-1e5, -1e5, 1e5, 1e5], n * 4); maps.set([0, 0, 0, 0], n * 4);
+      shapes.set([k.r * bookS(), k.bevel * 0.6 * bookS() * (mobile ? 0.8 : 1), k.frost, k.milk], n * 4);
+      opts.set([k.thick * bookS() * (mobile ? 0.75 : 1), k.shadow, k.rim, k.irid], n * 4);
+      n++;
+    }
     for (const el of els) {
       if (n >= MAX_SLABS) break;
       const k = KINDS[el.dataset.glass!];
-      if (!k || ((asBook || (pictured() && !!el.closest('.cb-book'))) && IN_BOOK.has(el.dataset.glass!))) continue;
+      if (!k || ((asBook || drawnBook || (pictured() && !!el.closest('.cb-book'))) && IN_BOOK.has(el.dataset.glass!))) continue;
       // dokunmatikte kayan içerikteki cam (ör. ana sayfa penceresi) CSS ile çizilir: iOS kaydırması JS'ten önde gider, WebGL levha titrerdi
       if (coarse && el.closest('.cb-scroll')) { if (!el.classList.contains('css-glass')) el.classList.add('css-glass'); continue; }
       const b = el.getBoundingClientRect();
@@ -350,7 +395,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
       g.useProgram(boxP);
       g.uniform1i(bu.sky, 0); g.uniform1i(bu.blur, 1); g.uniform2f(bu.view, viewW, viewH); g.uniform4f(bu.img, cs.sx, cs.sy, cs.ox, cs.oy); g.uniform1f(bu.bgLod, bgLod);
       g.uniform2f(bu.res, W, H); g.uniform1f(bu.dpr, dpr);
-      const k = bookOn() ? stage()[2] / (isTall() ? TALL_W : 1672) : 1; g.uniform1f(bu.k, k);
+      const k = staged() ? stage()[2] / (isTall() ? TALL_W : 1672) : 1; g.uniform1f(bu.k, k);
       g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.enable(g.SCISSOR_TEST);
       for (const s of boxes) {
         g.scissor(Math.floor(s.cx0 * dpr), Math.floor(H - s.cy1 * dpr), Math.ceil((s.cx1 - s.cx0) * dpr), Math.ceil((s.cy1 - s.cy0) * dpr));

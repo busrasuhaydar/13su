@@ -172,6 +172,8 @@ function ShellInner() {
           <header className="cb-top">
             <Link to="/" className="cr-medal cr-medal-top" aria-label="Home">{medalAva ? <img className="cr-medal-ava" src={medalAva} alt="" /> : <span className="cr-medal-t">SU</span>}</Link>
             <Link to="/" className="cb-top-brand"><span className="brand-full">SU'rreal Magical Journal</span><span className="brand-short">SU'rreal</span></Link>
+            {/* edit tools live in the top strip, never inside the page: entering edit mode moves nothing */}
+            <div className="ed-dock"><EditBar /><FreeControls /></div>
             <div className="utilbar">
               <OfflineBadge />
               <LangToggle />
@@ -182,8 +184,6 @@ function ShellInner() {
           </header>
           <div className="cb-scroll">
             <div className="free-wrap">
-              <EditBar />
-              <FreeControls />
               <main className="main"><ErrorBoundary key={loc.pathname} inline><Suspense fallback={<span className="cr-loading">Opening…</span>}><Outlet /></Suspense></ErrorBoundary><CanvasLayer /></main>
               <BoxOverlay />
               <PageNumber />

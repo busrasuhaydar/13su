@@ -6,12 +6,18 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Check, Eye, EyeOff, GripVertical, Link2, Move, Pencil, Redo2, RotateCcw, StickyNote, Undo2, type LucideIcon } from 'lucide-react';
+import { Check, Eye, Info, EyeOff, GripVertical, Link2, Pencil, Redo2, RotateCcw, StickyNote, Undo2, type LucideIcon } from 'lucide-react';
 import { useProfile } from './data';
 import { usePrefsWriter, type UiPrefs } from './ui';
 import { ICONS, iconOf } from './icons';
 import { clearHistory, takeStep, useHistoryState } from './undo';
 import { Dialog, Field } from '../components/ui';
+/** dragged items live inside the CSS-zoomed notebook: pointer travel is in screen px, the transform in page px */
+export const unzoom = ({ transform }: { transform: { x: number; y: number; scaleX: number; scaleY: number } }) => {
+  const c = document.documentElement.classList;
+  const k = !c.contains('ref') || c.contains('pbook') ? 1 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1;
+  return { ...transform, x: transform.x / k, y: transform.y / k };
+};
 
 export type Size = 's' | 'm' | 'l';
 export interface CustomCard { id: string; type: 'page' | 'collection' | 'tag' | 'image' | 'quote' | 'counter' | 'note'; ref?: string; text?: string; date?: string; file?: string }
@@ -93,7 +99,7 @@ export function Sortable({ ids, onMove, children, disabled }: { ids: string[]; o
   const end = (e: DragEndEvent) => { if (e.over && e.active.id !== e.over.id) onMove(String(e.active.id), String(e.over.id)); };
   if (disabled) return <>{children}</>;
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={end}>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={end} modifiers={[unzoom]}>
       <SortableContext items={ids} strategy={rectSortingStrategy}>{children}</SortableContext>
     </DndContext>
   );
@@ -169,7 +175,7 @@ export function EditToggle() {
 
 /** Düzenleme modunda sayfa üstünde ince çubuk. */
 export function EditBar() {
-  const { on, set, screens } = useEditMode();
+  const { on, screens } = useEditMode();
   const reset = useResetScreens();
   const [ask, setAsk] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -200,12 +206,10 @@ export function EditBar() {
   const list = [...screens].filter((s) => s !== 'nav');
   return (
     <div className="ed-bar" ref={ref} role="status">
-      {window.innerWidth > 760
-        ? <span className="ed-bar-t"><Pencil size={14} /> Drag <Move size={13} /> to move a box anywhere · drag a corner or edge to resize · <Eye size={13} /> hide · <Pencil size={12} /> rename</span>
-        : <span className="ed-bar-t"><Pencil size={14} /> Drag <GripVertical size={13} /> to reorder · pull the bottom edge for height · <Eye size={13} /> hide · <Pencil size={12} /> rename</span>}
+      <span className="ed-help" tabIndex={0} title="Drag a box by its move handle to move it: the others make room. Drag a corner or edge to resize · eye = hide · pencil = rename" aria-label="How to edit"><Info size={15} /></span>
       <span className="row" style={{ gap: 4 }}>
-        <button type="button" className="btn btn-glass btn-sm" disabled={!hist.undo} onClick={() => step('undo')} title="Undo (Ctrl+Z / ⌘Z)"><Undo2 size={13} />Undo</button>
-        <button type="button" className="btn btn-glass btn-sm" disabled={!hist.redo} onClick={() => step('redo')} title="Redo (Ctrl+Shift+Z / ⇧⌘Z)"><Redo2 size={13} />Redo</button>
+        <button type="button" className="btn btn-glass btn-sm" aria-label="Undo" disabled={!hist.undo} onClick={() => step('undo')} title="Undo (Ctrl+Z / ⌘Z)"><Undo2 size={13} />Undo</button>
+        <button type="button" className="btn btn-glass btn-sm" aria-label="Redo" disabled={!hist.redo} onClick={() => step('redo')} title="Redo (Ctrl+Shift+Z / ⇧⌘Z)"><Redo2 size={13} />Redo</button>
       </span>
       {ask ? (
         <span className="row" style={{ gap: 6 }}>
@@ -213,12 +217,11 @@ export function EditBar() {
           <button type="button" className="btn btn-danger btn-sm" onClick={() => { reset(list.length ? list : ['nav']); setAsk(false); }}><RotateCcw size={13} />Yes</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAsk(false)}>No</button>
         </span>
-      ) : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAsk(true)}><RotateCcw size={13} />Reset to default</button>}
+      ) : <button type="button" className="btn btn-ghost btn-sm" title="Reset to default" aria-label="Reset to default" onClick={() => setAsk(true)}><RotateCcw size={13} />Reset to default</button>}
       <span className="row" style={{ gap: 4 }}>
-        <button type="button" className="btn btn-glass btn-sm" onClick={() => document.dispatchEvent(new CustomEvent('su:add-canvas', { detail: { kind: 'note' } }))}><StickyNote size={13} />Note</button>
-        <button type="button" className="btn btn-glass btn-sm" onClick={() => document.dispatchEvent(new CustomEvent('su:add-canvas', { detail: { kind: 'link' } }))}><Link2 size={13} />Link button</button>
+        <button type="button" className="btn btn-glass btn-sm" onClick={() => document.dispatchEvent(new CustomEvent('su:add-canvas', { detail: { kind: 'note' } }))} title="Add a note" aria-label="Add a note"><StickyNote size={13} />Note</button>
+        <button type="button" className="btn btn-glass btn-sm" onClick={() => document.dispatchEvent(new CustomEvent('su:add-canvas', { detail: { kind: 'link' } }))} title="Add a link button" aria-label="Add a link button"><Link2 size={13} />Link button</button>
       </span>
-      <button type="button" className="btn btn-primary btn-sm" onClick={() => set(false)}><Check size={14} />Done</button>
     </div>
   );
 }

@@ -64,7 +64,7 @@ import { CAL } from './lib/defs';
 import { LegacyRedirect } from './lib/legacyRoutes';
 import { bakeBoxGlass } from './crystal/boxGlass';
 import { paintTitles } from './crystal/titleHues';
-import { isPhone, isTall, paintTallBook, TALL_W } from './crystal/tallBook';
+import { BOOK_FIT, bookTop, isPhone, isTall, paintTallBook, TALL_W } from './crystal/tallBook';
 
 bakeBoxGlass();
 paintTitles();
@@ -72,15 +72,17 @@ function CalendarDefault() { return <Navigate to={`/calendar/${CAL.view}`} repla
 
 // computer and tablet: one scale for the whole notebook, centred in the window (down to phone size)
 function fitNotebook() {
-  const tall = isTall(), st = document.documentElement.style;
-  const k = tall ? innerWidth / TALL_W : Math.min(innerWidth / 1672, innerHeight / 941);
+  const tall = isTall(), st = document.documentElement.style, BOOK_TOP = bookTop();
+  // BOOK_TOP: a strip above the notebook for the top buttons (they never touch the notebook); the notebook is a little narrower
+  const k = tall ? innerWidth / TALL_W : Math.min(innerWidth / 1672, (innerHeight - BOOK_TOP) / 941) * (isPhone() ? 1 : BOOK_FIT);
   document.documentElement.classList.toggle('tall', tall);
   document.documentElement.classList.toggle('pbook', isPhone());
-  st.setProperty('--th', `${innerHeight / k}px`);
-  paintTallBook(innerHeight / k);
+  st.setProperty('--th', `${(innerHeight - BOOK_TOP) / k}px`);
+  st.setProperty('--tt', `${BOOK_TOP / k}px`);
+  paintTallBook((innerHeight - BOOK_TOP) / k);
   st.setProperty('--k', String(k));
   st.setProperty('--sx', `${(innerWidth / k - 1672) / 2}px`);
-  st.setProperty('--sy', `${(innerHeight / k - 941) / 2}px`);
+  st.setProperty('--sy', `${BOOK_TOP / k + ((innerHeight - BOOK_TOP) / k - 941) / 2}px`);
 }
 fitNotebook();
 addEventListener('resize', fitNotebook);

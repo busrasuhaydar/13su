@@ -2,11 +2,18 @@
 // Tüm ayarlar profiles.ui_prefs'te (boxes, renames, hidden_ui) ve hesapla eşitlenir. Mobilde (≤760px) boyut/taşıma uygulanmaz (çakışma olmasın), ad ve gizleme geçerlidir.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Eye, EyeOff, LayoutGrid, Minimize2, Move, Pencil, RotateCcw, Rows3, Space } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, Minimize2, Move, Pencil, RotateCcw, Rows3, Scaling, Space } from 'lucide-react';
 import { sourceText } from './i18n';
 import { useProfile } from './data';
 import { usePrefsWriter, type UiPrefs } from './ui';
 import { RenameDialog, useEditMode } from './layout';
+/** the notebook is scaled with CSS zoom: screen rects and pointer positions are divided by it, so every value here is in page px */
+const zk = () => { const c = document.documentElement.classList; return !c.contains('ref') || c.contains('pbook') ? 1 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1; };
+function zr(el: Element | null | undefined): DOMRect {
+  if (!el) return undefined as unknown as DOMRect;
+  const r = el.getBoundingClientRect(), k = zk();
+  return new DOMRect(r.x / k, r.y / k, r.width / k, r.height / k);
+}
 
 /** w/h = desktop & tablet size; mh = phone height (on phones everything is one column, so only height is adjustable). */
 export interface Box { x?: number; y?: number; w?: number; h?: number; mh?: number; hide?: boolean }
@@ -19,7 +26,9 @@ export function routeKey(p: string) {
   if (s[0] === 'calendar') return `/calendar/${s[1] ?? 'month'}`;
   return `/${s[0]}`;
 }
-const wide = () => window.innerWidth > 760;
+/** free placement (move + resize from every edge) works on every screen size */
+const wide = () => true;
+const desk = () => window.innerWidth > 760;
 const snap = (n: number) => Math.round(n / 8) * 8;
 
 // ── Yazı yeniden adlandırma (özgün metin → yeni metin) ──
@@ -114,7 +123,7 @@ function gridInfo(parent: HTMLElement | null) {
 export function spanFor(w: number, g: { cols: number; gap: number; colW: number }) {
   return Math.max(1, Math.min(g.cols, Math.round((w + g.gap) / (g.colW + g.gap))));
 }
-export function paintBox(el: HTMLElement, b: Box | undefined, wideNow = wide()) {
+export function paintBox(el: HTMLElement, b: Box | undefined, wideNow = desk()) {
   const t = sizeTarget(el);
   if (t !== el && /\bfx-(w|h|span)\b/.test(el.className)) { el.classList.remove('fx-w', 'fx-h', 'fx-span'); el.style.removeProperty('--fx-w'); el.style.removeProperty('--fx-h'); el.style.removeProperty('--fx-span'); }
   const hh = wideNow ? b?.h : b?.mh;
@@ -137,7 +146,8 @@ const LIVE = new Map<HTMLElement, Box>();
 export interface FreeItem { x: number; y: number; w: number; h: number }
 export type FreeMap = Record<string, FreeItem>;
 export const GAP_DEFAULT = 24, MIN_W = 120, MIN_H = 48;
-export const freeKey = (rk: string) => `${rk}|${window.innerWidth > 1100 ? 'd' : 't'}`;
+// both notebooks (picture / crystal) share one stage, so they share one free layout
+export const freeKey = (rk: string) => `${rk}|${window.innerWidth > 1100 ? 'd' : window.innerWidth > 760 ? 't' : 'p'}`;
 let LIVE_FREE: { key: string; map: FreeMap } | null = null;
 let repaint: () => void = () => {};
 interface Px { k: string; x: number; y: number; w: number; h: number }
@@ -150,6 +160,17 @@ export function resolveFree(m: FreeMap, fixed: string | null, gap: number, W: nu
   const act = fixed ? ps.find((p) => p.k === fixed) : undefined;
   const placed: Px[] = act ? [act] : [];
   for (const o of ps.filter((p) => p !== act).sort((a, b) => a.y - b.y || a.x - b.x)) {
+    for (let guard = 0, moved = true; moved && guard < 200; guard++) { moved = false; for (const p of placed) if (hit(o, p, gap)) { o.y = p.y + p.h + gap; moved = true; } }
+    placed.push(o);
+  }
+  return toMap(ps, W);
+}
+/** Moving a box: boxes keep their columns and are stacked in the order of their middle line, the dragged one
+ *  included, so it swaps places with any box whose middle it passes (others slide out of the way). */
+export function flowFree(m: FreeMap, gap: number, W: number): FreeMap {
+  const ps = toPx(m, W).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x), placed: Px[] = [];
+  for (const o of ps) {
+    o.y = 0;
     for (let guard = 0, moved = true; moved && guard < 200; guard++) { moved = false; for (const p of placed) if (hit(o, p, gap)) { o.y = p.y + p.h + gap; moved = true; } }
     placed.push(o);
   }
@@ -193,11 +214,11 @@ export function packFree(m: FreeMap, gap: number, W: number): FreeMap {
 }
 /** Natural height of a box's content (what it needs without empty space), measured from its children. */
 function contentHeight(el: HTMLElement): number {
-  const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  const r = zr(el), cs = getComputedStyle(el);
   let bottom = r.top;
   for (const c of Array.from(el.children) as HTMLElement[]) {
     if (c.classList.contains('fx-ui') || c.classList.contains('ed-chrome') || getComputedStyle(c).position === 'absolute') continue;
-    bottom = Math.max(bottom, c.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(c).marginBottom) || 0));
+    bottom = Math.max(bottom, zr(c).bottom + (parseFloat(getComputedStyle(c).marginBottom) || 0));
   }
   return Math.ceil(bottom - r.top + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0) + el.scrollTop);
 }
@@ -213,7 +234,7 @@ export function fitFree(m: FreeMap, gap: number, W: number): FreeMap {
   return tidyFree(next, gap, W);
 }
 function geom(main: HTMLElement) {
-  const cs = getComputedStyle(main), r = main.getBoundingClientRect();
+  const cs = getComputedStyle(main), r = zr(main);
   const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0;
   return { ox: r.left + pl, oy: r.top + pt, W: Math.max(200, main.clientWidth - pl - pr) };
 }
@@ -222,7 +243,9 @@ function freeTop(main: HTMLElement, oy: number, gap: number) {
   let b = oy;
   for (const c of Array.from(main.children) as HTMLElement[]) {
     if (c.classList.contains('fx-abs') || c.offsetParent === null) continue;
-    const r = c.getBoundingClientRect(); if (r.height > 1) b = Math.max(b, r.bottom);
+    // a wrapper of free boxes (e.g. the Home grid) only counts with its own flowing children, not its (masonry) height
+    if (c.querySelector('.fx-abs')) { for (const k of Array.from(c.children) as HTMLElement[]) { if (k.classList.contains('fx-abs') || k.classList.contains('fx-tail')) break; if (k.querySelector('.fx-abs') || k.offsetParent === null) continue; const r = zr(k); if (r.height > 1) b = Math.max(b, r.bottom); } continue; }
+    const r = zr(c); if (r.height > 1) b = Math.max(b, r.bottom);
   }
   return b > oy ? b + gap : oy;
 }
@@ -231,7 +254,7 @@ export function snapshotFree(): FreeMap {
   const main = document.querySelector<HTMLElement>('.main'); if (!main) return {};
   const g = geom(main), list = listBoxes().filter(({ el }) => el.offsetParent !== null);
   const rs = list.map(({ el, key }) => {
-    const t = sizeTarget(el), r = t.getBoundingClientRect();
+    const t = sizeTarget(el), r = zr(t);
     // the edit buttons row floats over the box in free placement, so it is not part of the box height
     const chrome = t.querySelector<HTMLElement>(':scope > .ed-chrome');
     return { key, r: { left: r.left, top: r.top, width: r.width, height: r.height - (chrome && getComputedStyle(chrome).position !== 'absolute' ? chrome.offsetHeight : 0) } };
@@ -246,7 +269,7 @@ function clearFree(main: HTMLElement | null) {
   document.documentElement.classList.remove('fx-free-on');
   if (!main?.classList.contains('fx-free')) return;
   main.classList.remove('fx-free'); main.style.removeProperty('--fx-mh');
-  main.querySelectorAll<HTMLElement>('.fx-abs').forEach((t) => { t.classList.remove('fx-abs'); ['--fx-l', '--fx-t', '--fx-wd', '--fx-ht'].forEach((v) => t.style.removeProperty(v)); });
+  main.querySelectorAll<HTMLElement>('.fx-abs, .fx-tail').forEach((t) => { t.classList.remove('fx-abs', 'fx-tail'); ['--fx-l', '--fx-t', '--fx-wd', '--fx-ht'].forEach((v) => t.style.removeProperty(v)); });
 }
 const setVar = (el: HTMLElement, k: string, v: string) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); };
 /** natural height of a box that isn't in the saved map yet, measured once (never re-measured on every repaint: that made it jump) */
@@ -267,7 +290,8 @@ function paintFree(main: HTMLElement, list: { el: HTMLElement; key: string; alt:
     for (const it of items.filter((i) => m[i.key] && !i.hidden)) {
       const v = m[it.key];
       const box = it.t.matches('.glass') ? it.t : it.t.querySelector<HTMLElement>('.glass');
-      const need = box ? box.scrollHeight + box.offsetHeight - box.clientHeight : 0; // content + the glass rim
+      // what the content really needs (its children), not scrollHeight: a 100%-high panel would grow a little on every paint
+      const need = box ? contentHeight(box) - box.scrollTop + (box === it.t ? 0 : zr(box).top - zr(it.t).top) : 0;
       if (need > v.h + 1) shown[it.key] = { ...v, h: need };
     }
     // the top (hero) box hugs its content: no empty band inside it, and the boxes underneath move up with it
@@ -279,8 +303,7 @@ function paintFree(main: HTMLElement, list: { el: HTMLElement; key: string; alt:
     }
     const live = Object.fromEntries(items.filter((i) => shown[i.key] && !i.hidden).map((i) => [i.key, shown[i.key]]));
     const g2 = Math.min(Math.max(gap, 16), 24);
-    if (document.documentElement.classList.contains('editing')) shown = { ...shown, ...resolveFree(live, null, g2, g.W) };
-    else {
+    {
       // every box takes exactly the height its content needs at the width it really gets: pack, measure, pack again
       const measure = (m: FreeMap) => Object.fromEntries(Object.entries(live).map(([k, v]) => {
         const t = items.find((i) => i.key === k)!.t;
@@ -305,16 +328,31 @@ function paintFree(main: HTMLElement, list: { el: HTMLElement; key: string; alt:
       if (h === undefined) { setVar(it.t, '--fx-wd', `${g.W}px`); setVar(it.t, '--fx-ht', 'auto'); h = Math.max(MIN_H, it.t.offsetHeight); NATURAL_H.set(it.t, h); }
       setVar(it.t, '--fx-wd', `${g.W}px`);
       const box = it.t.matches('.glass') ? it.t : it.t.querySelector<HTMLElement>('.glass');
-      if (box && !document.body.classList.contains('fx-dragging')) h = Math.max(h, box.scrollHeight + box.offsetHeight - box.clientHeight); // all of its content
+      if (box && !document.body.classList.contains('fx-dragging')) h = Math.max(h, contentHeight(box) - box.scrollTop); // all of its content
       v = { x: 0, y: maxB ? maxB + gap : 0, w: 1, h };
       maxB = v.y + v.h;
     }
-    const op = (it.t.offsetParent as HTMLElement | null) ?? main, opr = op.getBoundingClientRect();
+    const op = (it.t.offsetParent as HTMLElement | null) ?? main, opr = zr(op);
     const px = (n: number) => `${Math.round(n)}px`; // whole pixels: no sub-pixel drift between repaints
     setVar(it.t, '--fx-l', px(g.ox + v.x * g.W - (opr.left + op.clientLeft)));
     setVar(it.t, '--fx-t', px(top0 + v.y - (opr.top + op.clientTop)));
     setVar(it.t, '--fx-wd', px(Math.max(MIN_W, v.w * g.W)));
     setVar(it.t, '--fx-ht', px(Math.max(MIN_H, v.h)));
+  }
+  // flowing items after the free boxes inside their wrapper (e.g. Home's "add a box" card) go below the last box
+  const tails: HTMLElement[] = [];
+  for (const w of Array.from(main.children) as HTMLElement[]) {
+    if (w.classList.contains('fx-abs') || !w.querySelector(':scope > .fx-abs')) continue;
+    let after = false;
+    for (const k of Array.from(w.children) as HTMLElement[]) { if (k.classList.contains('fx-abs')) { after = true; continue; } if (after && !k.querySelector('.fx-abs')) tails.push(k); }
+  }
+  main.querySelectorAll<HTMLElement>('.fx-tail').forEach((t) => { if (!tails.includes(t)) { t.classList.remove('fx-tail'); ['--fx-l', '--fx-t', '--fx-wd'].forEach((v) => t.style.removeProperty(v)); } });
+  for (const t of tails) {
+    t.classList.add('fx-tail');
+    const op = (t.offsetParent as HTMLElement | null) ?? main, opr = zr(op);
+    setVar(t, '--fx-l', `${Math.round(g.ox - (opr.left + op.clientLeft))}px`); setVar(t, '--fx-wd', `${Math.round(g.W)}px`);
+    setVar(t, '--fx-t', `${Math.round(top0 + maxB + gap - (opr.top + op.clientTop))}px`);
+    maxB += gap + t.offsetHeight;
   }
   // while editing there is extra room below, so a box can always be pulled further down
   const room = document.documentElement.classList.contains('editing') ? 360 : 32;
@@ -418,15 +456,15 @@ export function BoxOverlay() {
     if (!on) { setRects([]); return; }
     let raf = 0, last = '';
     const loop = () => {
-      const base = ui_.current?.getBoundingClientRect();
-      const next = listBoxes().filter(({ el }) => sizeTarget(el).getBoundingClientRect().height > 16).map(({ el, key, alt }) => {
+      const base = zr(ui_.current);
+      const next = listBoxes().filter(({ el }) => zr(sizeTarget(el)).height > 16).map(({ el, key, alt }) => {
         const h = el.querySelector('h2, h1'); const tn = h ? own(h)[0] : null;
         return { key, alt, el, title: tn ? origOf(tn) : '' };
       });
       // the frames scroll with the page (same container), so only real size/position changes are written
       if (base) for (const { key, el } of next) {
         const f = frames.current.get(key); if (!f) continue;
-        const r = sizeTarget(el).getBoundingClientRect();
+        const r = zr(sizeTarget(el));
         setVar(f, 'left', `${Math.round(r.left - base.left)}px`); setVar(f, 'top', `${Math.round(r.top - base.top)}px`);
         setVar(f, 'width', `${Math.round(r.width)}px`); setVar(f, 'height', `${Math.round(r.height)}px`);
         setVar(f, 'visibility', 'visible');
@@ -450,12 +488,12 @@ export function BoxOverlay() {
     const scroller = main.closest<HTMLElement>('.cb-scroll');
     const fk = freeKey(rk);
     const list = listBoxes();
-    const base: FreeMap = freeRef.current ? rekey(freeRef.current, list) : snapshotFree();
+    const base: FreeMap = { ...(freeRef.current ? rekey(freeRef.current, list) : {}), ...snapshotFree() };
     if (!base[key]) {
       // a box added after the layout was saved: start from where it is now
       const now = snapshotFree(), painted = list.find((x) => x.key === key);
       if (!painted || !now[key]) return;
-      const g0 = geom(main), r = sizeTarget(painted.el).getBoundingClientRect();
+      const g0 = geom(main), r = zr(sizeTarget(painted.el));
       base[key] = { ...now[key], y: Math.max(0, r.top - freeTop(main, g0.oy, gap)) };
     }
     const g = geom(main), W = g.W;
@@ -467,7 +505,7 @@ export function BoxOverlay() {
     const SNAP = 6;
     const near = (v: number, l: number[], free: boolean) => { if (free) return null; let best = v, d = SNAP + 1; for (const c of l) { const dd = Math.abs(c - v); if (dd < d) { d = dd; best = c; } } return d <= SNAP ? best : null; };
     const clampN = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-    const sx = e.clientX, sy = e.clientY, st = scroller?.scrollTop ?? 0;
+    const sx = (e.clientX / zk()), sy = (e.clientY / zk()), st = scroller?.scrollTop ?? 0;
     let moved = false, raf = 0, auto = 0, curMap = base, last = { x: sx, y: sy, alt: e.altKey };
     const apply = () => {
       const dx = last.x - sx, dy = last.y - sy + (scroller ? scroller.scrollTop - st : 0);
@@ -489,19 +527,20 @@ export function BoxOverlay() {
         if (mode.includes('b')) { const v = bottom + dy, s2 = near(v, ys, free); if (s2 !== null) gy.push(s2); r.h = Math.max(MIN_H, (s2 ?? sn(v)) - b0.y); }
         if (mode.includes('t')) { const v = b0.y + dy, s2 = near(v, ys, free); if (s2 !== null) gy.push(s2); r.y = clampN(s2 ?? sn(v), 0, bottom - MIN_H); r.h = bottom - r.y; }
       }
-      curMap = resolveFree({ ...base, [key]: { x: r.x / W, y: r.y, w: r.w / W, h: r.h } }, key, gap, W);
+      const nx = { ...base, [key]: { x: r.x / W, y: r.y, w: r.w / W, h: r.h } };
+      curMap = mode === 'move' ? flowFree(nx, gap, W) : resolveFree(nx, key, gap, W);
       LIVE_FREE = { key: fk, map: curMap };
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         repaint();
-        const gg = geom(main), top0 = freeTop(main, gg.oy, gap), o = ui_.current?.getBoundingClientRect();
+        const gg = geom(main), top0 = freeTop(main, gg.oy, gap), o = zr(ui_.current);
         if (o) setGuides({ x: gx.map((v) => gg.ox + v - o.left), y: gy.map((v) => top0 + v - o.top) });
         setLive({ key, w: Math.round(r.w), h: Math.round(r.h) });
       });
     };
     const autoScroll = () => {
       if (moved && scroller) {
-        const b = scroller.getBoundingClientRect(), EDGE = 70;
+        const b = zr(scroller), EDGE = 70;
         const v = last.y > b.bottom - EDGE ? Math.min(1, (last.y - (b.bottom - EDGE)) / EDGE) : last.y < b.top + EDGE ? -Math.min(1, (b.top + EDGE - last.y) / EDGE) : 0;
         if (v) { const before = scroller.scrollTop; scroller.scrollBy({ top: v * 14, behavior: 'instant' as ScrollBehavior }); if (scroller.scrollTop !== before) apply(); }
       }
@@ -510,8 +549,8 @@ export function BoxOverlay() {
     document.body.classList.add('fx-dragging');
     sizeTarget(list.find((x) => x.key === key)!.el).classList.add('fx-active');
     const mv = (ev: PointerEvent) => {
-      last = { x: ev.clientX, y: ev.clientY, alt: ev.altKey };
-      if (!moved && Math.abs(ev.clientX - sx) < 3 && Math.abs(ev.clientY - sy) < 3) return;
+      last = { x: (ev.clientX / zk()), y: (ev.clientY / zk()), alt: ev.altKey };
+      if (!moved && Math.abs((ev.clientX / zk()) - sx) < 3 && Math.abs((ev.clientY / zk()) - sy) < 3) return;
       moved = true;
       apply();
     };
@@ -533,18 +572,18 @@ export function BoxOverlay() {
     if (e.button !== 0) return;
     e.preventDefault(); e.stopPropagation();
     const t = sizeTarget(el);
-    const r = t.getBoundingClientRect(), b0 = { ...(boxesRef.current[key] ?? {}) };
-    const sy = e.clientY, cur: Box = { ...b0 };
+    const r = zr(t), b0 = { ...(boxesRef.current[key] ?? {}) };
+    const sy = (e.clientY / zk()), cur: Box = { ...b0 };
     delete cur.x; delete cur.y;
     let moved = false, raf = 0;
     document.body.classList.add('fx-dragging');
     const mv = (ev: PointerEvent) => {
-      const dy = ev.clientY - sy;
+      const dy = (ev.clientY / zk()) - sy;
       if (!moved && Math.abs(dy) < 3) return;
       moved = true;
       cur.mh = Math.max(80, snap(r.height + dy));
       LIVE.set(el, { ...cur });
-      cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { paintBox(el, cur); const nr = t.getBoundingClientRect(); setLive({ key, w: Math.round(nr.width), h: Math.round(nr.height) }); });
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { paintBox(el, cur); const nr = zr(t); setLive({ key, w: Math.round(nr.width), h: Math.round(nr.height) }); });
     };
     const up = () => {
       window.removeEventListener('pointermove', mv); window.removeEventListener('pointercancel', up);
@@ -571,6 +610,8 @@ export function BoxOverlay() {
           <div key={key} ref={(n) => { if (n) frames.current.set(key, n); else frames.current.delete(key); }} data-sized={sized || undefined} className={`fx-box${b.hide ? ' off' : ''}${sortable ? ' fx-in-sort' : ''}${isWide ? ' fx-wide' : ''}`}>
             <div className="fx-bar">
               {isWide && <button type="button" className="fx-b fx-grip" aria-label={`Move ${title || 'box'}`} title="Drag to move anywhere" onPointerDown={(e) => startFree(e, key, 'move')}><Move size={14} /></button>}
+              {/* resize from the box's own toolbar: on touch screens the edge dots sat where a finger scrolls the page */}
+              <button type="button" className="fx-b fx-size" aria-label={`Resize ${title || 'box'}`} title="Drag to resize" onPointerDown={(e) => startFree(e, key, 'br')}><Scaling size={14} /></button>
               {!sortable && !isCanvas && <button type="button" className="fx-b" aria-label={b.hide ? 'Show box' : 'Hide box'} title={b.hide ? 'Show' : 'Hide'} onClick={() => act.setBox(key, { ...b, hide: !b.hide })}>{b.hide ? <EyeOff size={14} /> : <Eye size={14} />}</button>}
               {!sortable && !isCanvas && title && <button type="button" className="fx-b" aria-label="Rename title" title="Rename" onClick={() => setRen({ orig: title })}><Pencil size={13} /></button>}
               {!isWide && sized && <button type="button" className="fx-b" aria-label="Reset size" title="Reset size" onClick={() => { const n: Box = { ...b }; delete n.mh; act.setBox(key, n.w || n.h || n.hide ? n : null); }}><RotateCcw size={13} /></button>}
@@ -606,11 +647,10 @@ export function FreeControls() {
   const setGap = (g: number) => { act.setGap(g); if (free) act.setFree(resolveFree(free, null, g, W())); };
   return (
     <div className="fx-ctrl" role="group" aria-label="Free placement">
-      <span className="fx-ctrl-t"><Move size={14} /> {free ? 'Free placement on this screen' : 'Drag any box by its move handle to place it freely'}</span>
-      <label className="fx-gap"><Space size={14} /> Spacing <input type="range" min={0} max={56} step={4} value={gap} onChange={(e) => setGap(Number(e.target.value))} aria-label="Minimum space between boxes" /> <b>{gap}px</b></label>
-      {free && <button type="button" className="btn btn-glass btn-sm" onClick={() => act.setFree(fitFree(free, gap, W()))} title="Shrink every box to its content and close the gaps"><Minimize2 size={13} />Fit to content</button>}
-      {free && <button type="button" className="btn btn-glass btn-sm" onClick={() => act.setFree(tidyFree(free, gap, W()))}><Rows3 size={13} />Tidy up</button>}
-      {free && <button type="button" className="btn btn-ghost btn-sm" onClick={() => act.setFree(null)}><LayoutGrid size={13} />Automatic layout</button>}
+      <label className="fx-gap" title="Space between boxes"><Space size={14} /><input type="range" min={0} max={56} step={4} value={gap} onChange={(e) => setGap(Number(e.target.value))} aria-label="Minimum space between boxes" /> <b>{gap}px</b></label>
+      {free && <button type="button" className="btn btn-glass btn-sm" onClick={() => act.setFree(fitFree(free, gap, W()))} title="Shrink every box to its content and close the gaps" aria-label="Fit to content"><Minimize2 size={13} />Fit to content</button>}
+      {free && <button type="button" className="btn btn-glass btn-sm" title="Tidy up" aria-label="Tidy up" onClick={() => act.setFree(tidyFree(free, gap, W()))}><Rows3 size={13} />Tidy up</button>}
+      {free && <button type="button" className="btn btn-ghost btn-sm" title="Automatic layout" aria-label="Automatic layout" onClick={() => act.setFree(null)}><LayoutGrid size={13} />Automatic layout</button>}
     </div>
   );
 }

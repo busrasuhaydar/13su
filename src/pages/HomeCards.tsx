@@ -1,5 +1,6 @@
 // Ana sayfa özel kartları (sayfa, koleksiyon, etiket, görsel/eser, alıntı, sayaç, hızlı not) ve kayıtlı düzenler (ör. "Sabah", "Stüdyo").
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Check, FileText, Gem, Hash, Hourglass, ImageIcon, LayoutGrid, Plus, Quote, RotateCcw, Save, SkipForward, StickyNote, Trash2, type LucideIcon } from 'lucide-react';
 import { useAllPages, useCompleteTask, useJournal, useOpportunities, useOppDates, useOverdue, usePageBlocks, useProfile, useTasks } from '../lib/data';
@@ -136,27 +137,44 @@ export function PresetBar({ editing }: { editing: boolean }) {
   const names = Object.keys(presets);
   const active = ui.home_active ?? '';
   const [nm, setNm] = useState('');
-  if (!editing && !names.length) return null;
+  const [open, setOpen] = useState(false);
+  const dock = editing ? document.querySelector('.cb-top .ed-dock') : null;
   const use = (n: string) => write((u) => ({ ...u, home_active: n, layout: { ...(u.layout ?? {}), home: structuredClone(u.home_presets?.[n] ?? {}) as ScreenLayout } }));
   const save = (n: string) => { const k = n.trim(); if (!k) return; write((u) => ({ ...u, home_active: k, home_presets: { ...(u.home_presets ?? {}), [k]: structuredClone(u.layout?.home ?? {}) } })); setNm(''); };
   const del = (n: string) => write((u) => { const p = { ...(u.home_presets ?? {}) }; delete p[n]; return { ...u, home_presets: p, home_active: u.home_active === n ? '' : u.home_active }; });
+  // the same chip row in view and edit mode (entering edit mode moves nothing); saving and deleting
+  // layouts lives behind one button in the edit tools strip
   return (
-    <div className="hc-presets" role="group" aria-label="Saved layouts">
-      <LayoutGrid size={15} className="muted" />
-      {names.map((n) => (
-        <span key={n} className={`chip hc-preset${active === n ? ' on' : ''}`}>
-          <button type="button" onClick={() => use(n)} aria-pressed={active === n}>{active === n && <Check size={12} />}{n}</button>
-          {editing && <button type="button" aria-label={`Delete layout ${n}`} onClick={() => del(n)}><Trash2 size={12} /></button>}
-        </span>
-      ))}
-      {editing && active && names.includes(active) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => save(active)}><Save size={13} />Update “{active}”</button>}
-      {editing && (
-        <span className="row" style={{ gap: 6 }}>
-          <input className="input hc-preset-in" value={nm} onChange={(e) => setNm(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save(nm)} placeholder="Layout name (e.g. Morning)" aria-label="New layout name" />
-          <button type="button" className="btn btn-glass btn-sm" onClick={() => save(nm)} disabled={!nm.trim()}><Save size={13} />Save layout</button>
-        </span>
+    <>
+      {names.length > 0 && (
+        <div className="hc-presets" role="group" aria-label="Saved layouts">
+          <LayoutGrid size={15} className="muted" />
+          {names.map((n) => (
+            <span key={n} className={`chip hc-preset${active === n ? ' on' : ''}`}>
+              <button type="button" onClick={() => use(n)} aria-pressed={active === n}>{active === n && <Check size={12} />}{n}</button>
+            </span>
+          ))}
+        </div>
       )}
-    </div>
+      {dock && createPortal(<button type="button" className="btn btn-glass btn-sm" title="Saved layouts" aria-label="Saved layouts" onClick={() => setOpen(true)}><Save size={13} />Saved layouts</button>, dock)}
+      {open && (
+        <Dialog title="Saved layouts" onClose={() => setOpen(false)}>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            {names.map((n) => (
+              <span key={n} className={`chip hc-preset${active === n ? ' on' : ''}`}>
+                <button type="button" onClick={() => use(n)} aria-pressed={active === n}>{active === n && <Check size={12} />}{n}</button>
+                <button type="button" aria-label={`Delete layout ${n}`} onClick={() => del(n)}><Trash2 size={12} /></button>
+              </span>
+            ))}
+          </div>
+          {active && names.includes(active) && <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => save(active)}><Save size={13} />Update “{active}”</button>}
+          <div className="row" style={{ gap: 6, marginTop: 12 }}>
+            <input className="input hc-preset-in" value={nm} onChange={(e) => setNm(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save(nm)} placeholder="Layout name (e.g. Morning)" aria-label="New layout name" />
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => save(nm)} disabled={!nm.trim()}><Save size={13} />Save layout</button>
+          </div>
+        </Dialog>
+      )}
+    </>
   );
 }
 

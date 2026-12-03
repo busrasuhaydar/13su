@@ -113,7 +113,7 @@ vec3 glassSlab(vec3 under, vec2 p, vec2 g, float e, float B, float T, float fros
   vec3 R = refract(vec3(0.0, 0.0, -1.0), N, 0.667);
   vec2 off = R.xy / max(-R.z, 0.25) * T * (0.55 + 0.45 * h);
   vec3 bent = skyAt(p + off, uBgLod + 0.15);
-  vec3 face = mix(under, skyAt(p + off, uBgLod + 1.0 + frost * 2.2), 0.55 * frost + 0.25);
+  vec3 face = mix(under, skyAt(p + off, uBgLod + 1.0 + frost * 2.2), 0.55 * frost + 0.25 * step(0.001, frost));
   vec3 c = mix(bent, face, smoothstep(0.45, 1.0, x));
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = clamp(vec3(l) + (c - vec3(l)) * 1.18, 0.0, 1.0);
@@ -349,7 +349,7 @@ void main() {
     float lod = uBgLod + S.z * sm + uLod * min(S.z, 1.0) * sm;
     vec3 refr = vec3(skyAt(base + offR + mag, lod).r, skyAt(base + offG + mag, lod).g, skyAt(base + offB + mag, lod).b);
 
-    if (M.z <= 0.0) refr = mix(refr, liquidBody(((base + bendE) / uView) * uImg.xy + uImg.zw, 0.75, 0.44), smoothstep(B * 0.35, B * 1.1, e));
+    // face stays clear glass: no blurred, whitened body (owner: the white blurry opacity must go)
     if (M.z > 0.0) { refr = mix(vec3(dot(refr, vec3(0.333))), refr, 1.3); refr = (refr - 0.5) * 1.14 + 0.47; }
     // süt beyazı okunurluk katmanı (kenarda berrak, içte buzlu)
     float milk = S.w * 0.82 * smoothstep(0.15, 1.0, tt);

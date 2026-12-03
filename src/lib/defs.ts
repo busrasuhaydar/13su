@@ -2,12 +2,13 @@
 import { OPEN_STATUSES, OPP_STATUS_COLOR, OPP_STATUS_LABEL, PRIORITY_LABEL, PRIORITY_ORDER, PROJECT_STATUS_LABEL, STATUS_LABEL, TASK_CATEGORIES } from './types';
 import { setPref } from './prefs';
 import { setWeekStart } from './dates';
+import { repaintBook } from '../crystal/tallBook';
 
 export type DefKind = 'task_status' | 'priority' | 'project_status' | 'opp_status';
 export interface DefEntry { label?: string; color?: string }
 export interface Defs { task_status?: Record<string, DefEntry>; priority?: Record<string, DefEntry>; project_status?: Record<string, DefEntry>; opp_status?: Record<string, DefEntry>; categories?: string[]; category_colors?: Record<string, string> }
 export interface CalPrefs { view?: 'year' | 'month' | 'week' | 'agenda'; weekStart?: 1 | 0 | 6; types?: string[]; colors?: Record<string, string> }
-export interface LookPrefs { accent?: string; bgArtwork?: string | null; effects?: 'high' | 'medium' | 'simple'; font?: 'default' | 'serif' | 'rounded' | 'system' | 'mono'; scale?: number }
+export interface LookPrefs { accent?: string; bgArtwork?: string | null; effects?: 'high' | 'medium' | 'simple'; font?: 'default' | 'serif' | 'rounded' | 'system' | 'mono'; scale?: number; book?: 'picture' | 'crystal' }
 
 const BASE = {
   task_status: { ...STATUS_LABEL } as Record<string, string>,
@@ -62,6 +63,13 @@ export function applyLook(l: LookPrefs | undefined) {
   if (fx) { r.dataset.fx = fx; r.classList.toggle('simple', fx === 'simple'); setPref('simple', fx === 'simple' ? '1' : '0'); }
   if (l?.font && FONTS[l.font]) r.style.setProperty('--font-user', FONTS[l.font]); else r.style.removeProperty('--font-user');
   r.classList.toggle('font-user', !!(l?.font && FONTS[l.font]));
+  // Notebook: the owner's picture (html.ref) or the original crystal notebook drawn without it; kept on the device for a flash-free start
+  const crystal = l?.book === 'crystal';
+  setPref('book', crystal ? 'crystal' : 'picture');
+  if (r.classList.contains('crys') !== crystal) {
+    r.classList.toggle('crys', crystal);
+    requestAnimationFrame(() => { dispatchEvent(new Event('resize')); repaintBook(); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); });
+  }
   // Text size: every CSS font size is calc(Npx * var(--ts)), so only text grows/shrinks (layout stays put)
   r.style.fontSize = '';
   if (l?.scale && l.scale !== 100) r.style.setProperty('--ts', String(l.scale / 100)); else r.style.removeProperty('--ts');

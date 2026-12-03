@@ -18,7 +18,7 @@ import { AutomationSettings } from './settings/Automations';
 import { TemplateSettings } from './settings/Templates';
 import { ImportSettings } from './settings/Import';
 import { CalendarSyncSettings } from './settings/CalendarSync';
-import { AppearanceSettings, CalendarSettings, DefinitionSettings, LayoutBackup } from './settings/Personalize';
+import { NotebookSettings, AppearanceSettings, CalendarSettings, DefinitionSettings, LayoutBackup } from './settings/Personalize';
 import { supabase } from '../lib/supabase';
 import { todayKey } from '../lib/dates';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -61,6 +61,7 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <NotebookSettings />
       <section className="glass panel">
         <div className="panel-head"><h2>Profile</h2></div>
         <form className="row" style={{ alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); update.mutate({ display_name: name.trim() || null }, { onSuccess: () => toast.ok('Saved'), onError: (x) => toast.fail(x) }); }}>

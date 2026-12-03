@@ -1,6 +1,6 @@
-# SU'rreal Magical Journal · 10sujournal (English)
+# SU'rreal Magical Journal · 11su (English)
 
-English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`, crystal/WebGL theme in `src/crystal/`. Dev: launch config `journal-5190` (port 5190; 5188 belongs to `~/Desktop/8sujournal`, 5186 to `~/Desktop/7.sujournal`; 5176 may be served by `~/Desktop/6journalsu`). Make sure the server runs from THIS folder. Folder `~/Desktop/10sujournal` (copied from `~/Desktop/8sujournal` on 1 Dec 2026; earlier `7.sujournal` → `4sujournall` → `4magical journal` → `3su.journal` → `su magical journal2`; Turkish original: `~/Desktop/Su Kristal Defter`).
+English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`, crystal/WebGL theme in `src/crystal/`. Dev: launch config `journal-5192` (port 5192; 5190 belongs to `~/Desktop/10sujournal`, 5188 belongs to `~/Desktop/8sujournal`, 5186 to `~/Desktop/7.sujournal`; 5176 may be served by `~/Desktop/6journalsu`). Make sure the server runs from THIS folder. Folder `~/Desktop/11su` (copied from `~/Desktop/10sujournal` on 4 Dec 2026; that one from `~/Desktop/8sujournal` on 1 Dec 2026; earlier `7.sujournal` → `4sujournall` → `4magical journal` → `3su.journal` → `su magical journal2`; Turkish original: `~/Desktop/Su Kristal Defter`).
 
 ## ⚠️ Token economy (MANDATORY — read first)
 - NEVER spend tokens unnecessarily (gereksiz token harcama): do only what was asked, with the fewest tool calls and short replies; no extra checks, agents or screenshots that change nothing.
@@ -160,3 +160,27 @@ Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are ove
 - Scrolled content fades at the page edges (CSS mask on `.cb-scroll` + `uFade` in the BOX shader); never a hard slice under the top buttons.
 - Last blocks of `crystal.css`: nothing wider than its page, home boxes grow with content (no fixed heights), saved-height boxes scroll inside, phone/320px rules.
 - Public repo for this folder: `busrasuhaydar/10sujournal` (remote `journal10`).
+
+## Edit-mode fix (3 Dec 2026, not committed)
+- The notebook frame engine (frame.ts, frame.png, notebook picker) was tried and REMOVED at the owner's request: the notebook is `public/crystal/notebook.png` only. Do not re-add a notebook-picture upload.
+- Edit mode was broken because a reference rule forced `top:auto` on Home cards and the hero stayed `position:relative`, and `freeTop` counted the masonry grid / "add a box" card (feedback loop pushed boxes thousands of px down). Fixed: strongest `.fx-abs` rule at the end of crystal.css, `freeTop` ignores free-box wrappers, trailing items get `.fx-tail` below the last box, box growth measured from children (`contentHeight`), not scrollHeight.
+
+## Notebook choice (3 Dec 2026, not committed) — Settings → Appearance → Notebook
+- `ui_prefs.look.book`: `picture` (default, notebook.png) or `crystal`. `applyLook` toggles `html.crys` (keeps `ref`, so BOTH share the same stage, scale, compact layout, top-button strip, fades and free layout); device copy `localStorage su:book` read in `index.html` (no flash).
+- Crystal: `scene.ts` `crystalBook()` draws cover + left page + spine + right page as one joined notebook around `.cb-left/.cb-right` (pages reach 30·k past their content; phone: cover = `.cb-art` box, clear of the index tabs). Only the chrome rings come from the picture (`lengthen(..., ringsOnly)` in tallBook.ts); `.cb-art[data-kind]` (p/c) hides a picture made for the other notebook.
+- Both modes: menu ends ≥10px before the rings, page boxes start ≥10px after the ring tips (`.main` padding-left 22px), page tree never wider than the menu, menu scroll end fades.
+- Crystal notebook is centred (`translate` on `.cb-book`/`.cb-art`, last blocks of crystal.css): even margins at every window shape.
+- Both modes: task/row/file/artwork cards have ≥14px inner padding (nothing on the glass rim); phone index tabs shrink their labels on short screens (container query on `.cb-tab`).
+- NFT items without a stored preview (`lt`) use the stored full copy (`lf`); query key `nft-data/local-v4`. One item has no local copy at all (remote only).
+
+## 11su (4 Dec 2026) — overrides older notes above
+- Public repo `busrasuhaydar/11su` (remote `journal11`), live https://busrasuhaydar.github.io/11su/.
+- Top buttons (EN/TR, Edit, search, bell) sit in a strip ABOVE the notebook, never touching it: `BOOK_TOP` / `bookTop()` / `BOOK_FIT` (.97) in `src/crystal/tallBook.ts`, used by `fitNotebook` (main.tsx, `--tt`) and `stage()` (scene.ts). `.cb-right` uses `overflow: clip` + `overflow-clip-margin` so `.cb-top` can sit above it.
+- Glass is clear: the GLASS shader no longer mixes `liquidBody` (blurred, whitened body) and the `page` slab has no frost. Rejected again: any white/blurred/opaque face.
+- No glass is drawn for elements inside a closed `<details>` (`measureBoxes` in scene.ts).
+- Notebook choice: its own "Notebook" panel at the top of Settings (`NotebookSettings` in Personalize.tsx).
+- Edit mode = WYSIWYG: it shows exactly the view-mode (packed) layout; drags start from what is on screen. Moving a box uses `flowFree` (stack by middle line → boxes swap and make room). Free placement works on every width (phones have their own map `<route>|p`).
+- Edit tools live in `.ed-dock` inside `.cb-top` (icons only, help in the ⓘ tooltip); saved Home layouts are a dialog behind "Saved layouts" (PresetBar). Nothing is inserted into the page in edit mode.
+- Touch screens/phones: no edge dots; resize with the toolbar button `.fx-size` (Scaling icon, mode 'br'). Only ✥ / resize buttons have `touch-action: none` — page scrolling must never be disabled (owner).
+- Buttons never on a glass rim: rows/cards padding 20×24px, panels ≥26px sides (last blocks of crystal.css); chips in rows truncate with "…".
+- Email notifications need `RESEND_API_KEY` in the Supabase secrets (not set).

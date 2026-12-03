@@ -23,6 +23,7 @@ import { EXTRA_BLOCKS, ExtraBlock, extraSlash, type ExtraProps } from './extraBl
 import { RichText, areaEd, type Ed } from './RichText';
 import { COLOR_RESET, toggleCode } from './rich';
 import { EditorBar, QuickPicks, InsertMenu, SHORTCUT_TYPES, useEditorPrefs, type Fmt2, type BarState } from './toolbar';
+import { unzoom } from '../../lib/layout';
 
 export type PageLite = Pick<Page, 'id' | 'title' | 'icon' | 'parent_id' | 'project_id'> & { journal_day?: string | null };
 export type Op = { before: PageBlock | null; after: PageBlock | null };
@@ -697,7 +698,7 @@ export function BlockEditor({ pageId, projectId, pages, onOpenPage, onOps, onTex
         )}
       </div>
       {list.length === 0 && !q.isLoading && <button type="button" className="block-empty" onClick={() => insertAt(-1, { type: 'text' })}><Type size={14} /> Click to start writing · pick blocks from the toolbar or the + button</button>}
-      <DndContext sensors={sensors} onDragStart={(e) => setDrag(String(e.active.id))} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => { setDrag(null); setDrop(null); }}>
+      <DndContext sensors={sensors} modifiers={[unzoom]} onDragStart={(e) => setDrag(String(e.active.id))} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => { setDrag(null); setDrop(null); }}>
         {segs.map((seg) => {
           if (!seg[0].content.row) return seg.filter((b) => !hidden.has(b.id)).map(row);
           const cols = [...new Set(seg.map((b) => b.content.col ?? 0))].sort((a, b) => a - b);
