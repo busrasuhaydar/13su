@@ -567,6 +567,26 @@ export function BoxOverlay() {
     window.addEventListener('pointercancel', up);
   };
 
+  /** Touch: the page keeps scrolling. A box only starts moving/resizing after the finger rests on its button for a
+   *  moment (0.2 s); a finger that slides away first just scrolls the page as usual. */
+  const startTouch = (e: React.PointerEvent, key: string, mode: string) => {
+    if (e.pointerType !== 'touch') { startFree(e, key, mode); return; }
+    const x0 = e.clientX, y0 = e.clientY;
+    let timer = 0;
+    const stop = () => { clearTimeout(timer); window.removeEventListener('pointermove', slide); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
+    const slide = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) stop(); };
+    window.addEventListener('pointermove', slide); window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop);
+    timer = window.setTimeout(() => {
+      stop();
+      // only while this one box is held: the finger moves the box instead of the page
+      const hold = (t: TouchEvent) => t.preventDefault();
+      const end = () => { window.removeEventListener('touchmove', hold); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); };
+      window.addEventListener('touchmove', hold, { passive: false }); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+      navigator.vibrate?.(8);
+      startFree({ button: 0, clientX: x0, clientY: y0, altKey: false, preventDefault() {}, stopPropagation() {} } as unknown as React.PointerEvent, key, mode);
+    }, 200);
+  };
+
   /** Phone: height only. */
   const startPhone = (e: React.PointerEvent, key: string, el: HTMLElement) => {
     if (e.button !== 0) return;
@@ -609,9 +629,9 @@ export function BoxOverlay() {
         return (
           <div key={key} ref={(n) => { if (n) frames.current.set(key, n); else frames.current.delete(key); }} data-sized={sized || undefined} className={`fx-box${b.hide ? ' off' : ''}${sortable ? ' fx-in-sort' : ''}${isWide ? ' fx-wide' : ''}`}>
             <div className="fx-bar">
-              {isWide && <button type="button" className="fx-b fx-grip" aria-label={`Move ${title || 'box'}`} title="Drag to move anywhere" onPointerDown={(e) => startFree(e, key, 'move')}><Move size={14} /></button>}
+              {isWide && <button type="button" className="fx-b fx-grip" aria-label={`Move ${title || 'box'}`} title="Drag to move anywhere" onPointerDown={(e) => startTouch(e, key, 'move')}><Move size={14} /></button>}
               {/* resize from the box's own toolbar: on touch screens the edge dots sat where a finger scrolls the page */}
-              <button type="button" className="fx-b fx-size" aria-label={`Resize ${title || 'box'}`} title="Drag to resize" onPointerDown={(e) => startFree(e, key, 'br')}><Scaling size={14} /></button>
+              <button type="button" className="fx-b fx-size" aria-label={`Resize ${title || 'box'}`} title="Drag to resize" onPointerDown={(e) => startTouch(e, key, 'br')}><Scaling size={14} /></button>
               {!sortable && !isCanvas && <button type="button" className="fx-b" aria-label={b.hide ? 'Show box' : 'Hide box'} title={b.hide ? 'Show' : 'Hide'} onClick={() => act.setBox(key, { ...b, hide: !b.hide })}>{b.hide ? <EyeOff size={14} /> : <Eye size={14} />}</button>}
               {!sortable && !isCanvas && title && <button type="button" className="fx-b" aria-label="Rename title" title="Rename" onClick={() => setRen({ orig: title })}><Pencil size={13} /></button>}
               {!isWide && sized && <button type="button" className="fx-b" aria-label="Reset size" title="Reset size" onClick={() => { const n: Box = { ...b }; delete n.mh; act.setBox(key, n.w || n.h || n.hide ? n : null); }}><RotateCcw size={13} /></button>}

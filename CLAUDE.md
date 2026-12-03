@@ -181,6 +181,6 @@ Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are ove
 - Notebook choice: its own "Notebook" panel at the top of Settings (`NotebookSettings` in Personalize.tsx).
 - Edit mode = WYSIWYG: it shows exactly the view-mode (packed) layout; drags start from what is on screen. Moving a box uses `flowFree` (stack by middle line → boxes swap and make room). Free placement works on every width (phones have their own map `<route>|p`).
 - Edit tools live in `.ed-dock` inside `.cb-top` (icons only, help in the ⓘ tooltip); saved Home layouts are a dialog behind "Saved layouts" (PresetBar). Nothing is inserted into the page in edit mode.
-- Touch screens/phones: no edge dots; resize with the toolbar button `.fx-size` (Scaling icon, mode 'br'). Only ✥ / resize buttons have `touch-action: none` — page scrolling must never be disabled (owner).
+- Touch screens/phones: no edge dots; resize with the toolbar button `.fx-size` (Scaling icon, mode 'br'). NEVER disable page scrolling on touch (no `touch-action: none`, owner insisted): ✥ / resize start after a 0.2 s hold (`startTouch` in freeform.tsx); a finger that slides first scrolls the page; only during an active drag are touchmoves blocked.
 - Buttons never on a glass rim: rows/cards padding 20×24px, panels ≥26px sides (last blocks of crystal.css); chips in rows truncate with "…".
 - Email notifications need `RESEND_API_KEY` in the Supabase secrets (not set).

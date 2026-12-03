@@ -4147,6 +4147,6 @@ html.editing #root .main .ed-chrome > .ed-grip { display: none !important; }
 @media (max-width: 760px) { html.editing #root .fx-box :is(.fx-rs-tl, .fx-rs-tr, .fx-rs-bl) { display: none !important; } html.editing #root .fx-box .fx-rs-c { width: 24px !important; height: 24px !important; right: -8px !important; bottom: -8px !important; } }
 
 /* edit handles never scroll the page on touch; phones resize from the toolbar button (edge dots hidden there) */
-html.editing #root .fx-box .fx-b:is(.fx-grip, .fx-size) { touch-action: none; }
+html.editing #root .fx-box .fx-b { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } /* page scrolling stays on everywhere (owner) */
 @media (max-width: 760px), (pointer: coarse) { html.editing #root .fx-box .fx-rs { display: none !important; } }
 @media (min-width: 761px) and (pointer: fine) { html.editing #root .fx-box .fx-size { display: none; } }
