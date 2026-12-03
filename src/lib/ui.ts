@@ -13,6 +13,7 @@ export interface UiPrefs {
   titles?: Record<string, string>; hide?: string[]; boston?: boolean; avatar?: string | null; bg?: string | null; favorites?: NavRef[]; recent_items?: NavRef[];
   layout?: Record<string, import('./layout').ScreenLayout>; home_presets?: Record<string, import('./layout').ScreenLayout>; home_active?: string;
   free_layout?: Record<string, import('./freeform').FreeMap>; // free placement per `${screen}|d` (computer) / `|t` (tablet)
+  layout_mode?: Record<string, import('./freeform').LayoutMode>; // per `${screen}|d|t|p`
   free_gap?: number; // minimum space between boxes in px
   welcomed?: boolean; // first-steps card on Home dismissed
   nft_builtin?: boolean; // the app's built-in NFT collections (off for new accounts)

@@ -138,7 +138,7 @@ export function PresetBar({ editing }: { editing: boolean }) {
   const active = ui.home_active ?? '';
   const [nm, setNm] = useState('');
   const [open, setOpen] = useState(false);
-  const dock = editing ? document.querySelector('.cb-top .ed-dock') : null;
+  const dock = editing ? document.querySelector('.ed-dock') : null;
   const use = (n: string) => write((u) => ({ ...u, home_active: n, layout: { ...(u.layout ?? {}), home: structuredClone(u.home_presets?.[n] ?? {}) as ScreenLayout } }));
   const save = (n: string) => { const k = n.trim(); if (!k) return; write((u) => ({ ...u, home_active: k, home_presets: { ...(u.home_presets ?? {}), [k]: structuredClone(u.layout?.home ?? {}) } })); setNm(''); };
   const del = (n: string) => write((u) => { const p = { ...(u.home_presets ?? {}) }; delete p[n]; return { ...u, home_presets: p, home_active: u.home_active === n ? '' : u.home_active }; });
@@ -156,7 +156,7 @@ export function PresetBar({ editing }: { editing: boolean }) {
           ))}
         </div>
       )}
-      {dock && createPortal(<button type="button" className="btn btn-glass btn-sm" title="Saved layouts" aria-label="Saved layouts" onClick={() => setOpen(true)}><Save size={13} />Saved layouts</button>, dock)}
+      {dock && createPortal(<button type="button" className="btn btn-glass btn-sm" title="Saved layouts" aria-label="Saved layouts" onClick={() => setOpen(true)}><Save size={13} />Layouts</button>, dock)}
       {open && (
         <Dialog title="Saved layouts" onClose={() => setOpen(false)}>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>

@@ -184,3 +184,16 @@ Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are ove
 - Touch screens/phones: ONE small pink dot (14px) inside each box's bottom-right corner with a 44px invisible grip around it; other corner/edge dots hidden there. NEVER disable page scrolling (owner): only the dot and the ✥ button take the finger. Rejected: a separate resize button in the box toolbar, hold-to-drag delays.
 - Buttons never on a glass rim: rows/cards padding 20×24px, panels ≥26px sides (last blocks of crystal.css); chips in rows truncate with "…".
 - Email notifications need `RESEND_API_KEY` in the Supabase secrets (not set).
+
+## 11su notebook gallery & no-cut rules (4 Dec 2026, not committed)
+- Crystal notebook rings = the picture's photographic chrome ring drawn larger (`lengthen`, `k` 1.15 / phone 1.45). The `chrome.ts` rendered ring was tried there and looked like a flat bar.
+- Settings → Notebook is a two-card gallery (`.nbk-*`); switching cross-fades with `startViewTransition` after `bookPainted()`.
+- Nothing cut off: edit tools wrap onto more lines, compact Home Now/Plan boxes grow with content (no inner scroll), edit mode ≤1100px reserves a tool strip inside each box.
+
+## Layout modes, name tips, 3D rings (4 Dec 2026, not committed) — overrides older notes above
+- Edit mode has three modes per screen and device class (`ui_prefs.layout_mode`): `grid` (page rows; any box resizable, `boxes[route][key]` w/h, phone mw/mh), `snap` (anywhere, no overlap), `raw` = "Free" (owner asked: no rules, overlap allowed — the only exception to no-overlap). A size the user chose (`FreeItem.s`, `.fx-h`) is exact; content scrolls inside.
+- The edit panel (`.ed-dock`) is the first thing inside `.cb-scroll` (labelled tiles + mode switch), no longer in the top strip. The side menu is edited only after "Edit menu". Resize handles stay inside boxes.
+- Icon-only buttons show their name on hover: `src/components/Tips.tsx` (uses aria-label/title; give every icon button one, and a TR line / PREFIX in i18n.ts).
+- Crystal notebook rings are real 3D chrome loops: `src/crystal/rings3d.ts` (`three`, rendered once, drawn by `tallBook.ts`). The picture notebook keeps its photo rings (owner: crystal only). Ring = physical chrome (clear coat) + studio soft boxes, hinge sleeve, rolled grommets, 2x super-sampled.
+- Newest CSS overrides use `html #root#root …` (beats the long `.xg` selectors).
+- Dev only: HMR can re-run `main.tsx` and hang the preview tab / hold the Supabase auth lock; close the Browser pane and reopen instead of reusing the tab.

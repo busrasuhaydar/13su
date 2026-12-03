@@ -6,7 +6,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Check, Eye, Info, EyeOff, GripVertical, Link2, Pencil, Redo2, RotateCcw, StickyNote, Undo2, type LucideIcon } from 'lucide-react';
+import { Check, Eye, EyeOff, GripVertical, Link2, Pencil, Redo2, RotateCcw, StickyNote, Undo2, type LucideIcon } from 'lucide-react';
 import { useProfile } from './data';
 import { usePrefsWriter, type UiPrefs } from './ui';
 import { ICONS, iconOf } from './icons';
@@ -206,7 +206,6 @@ export function EditBar() {
   const list = [...screens].filter((s) => s !== 'nav');
   return (
     <div className="ed-bar" ref={ref} role="status">
-      <span className="ed-help" tabIndex={0} title="Drag a box by its move handle to move it: the others make room. Drag a corner or edge to resize · eye = hide · pencil = rename" aria-label="How to edit"><Info size={15} /></span>
       <span className="row" style={{ gap: 4 }}>
         <button type="button" className="btn btn-glass btn-sm" aria-label="Undo" disabled={!hist.undo} onClick={() => step('undo')} title="Undo (Ctrl+Z / ⌘Z)"><Undo2 size={13} />Undo</button>
         <button type="button" className="btn btn-glass btn-sm" aria-label="Redo" disabled={!hist.redo} onClick={() => step('redo')} title="Redo (Ctrl+Shift+Z / ⇧⌘Z)"><Redo2 size={13} />Redo</button>
@@ -217,10 +216,10 @@ export function EditBar() {
           <button type="button" className="btn btn-danger btn-sm" onClick={() => { reset(list.length ? list : ['nav']); setAsk(false); }}><RotateCcw size={13} />Yes</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAsk(false)}>No</button>
         </span>
-      ) : <button type="button" className="btn btn-ghost btn-sm" title="Reset to default" aria-label="Reset to default" onClick={() => setAsk(true)}><RotateCcw size={13} />Reset to default</button>}
+      ) : <button type="button" className="btn btn-ghost btn-sm" title="Reset to default" aria-label="Reset to default" onClick={() => setAsk(true)}><RotateCcw size={13} />Reset</button>}
       <span className="row" style={{ gap: 4 }}>
         <button type="button" className="btn btn-glass btn-sm" onClick={() => document.dispatchEvent(new CustomEvent('su:add-canvas', { detail: { kind: 'note' } }))} title="Add a note" aria-label="Add a note"><StickyNote size={13} />Note</button>
-        <button type="button" className="btn btn-glass btn-sm" onClick={() => document.dispatchEvent(new CustomEvent('su:add-canvas', { detail: { kind: 'link' } }))} title="Add a link button" aria-label="Add a link button"><Link2 size={13} />Link button</button>
+        <button type="button" className="btn btn-glass btn-sm" onClick={() => document.dispatchEvent(new CustomEvent('su:add-canvas', { detail: { kind: 'link' } }))} title="Add a link button" aria-label="Add a link button"><Link2 size={13} />Link</button>
       </span>
     </div>
   );

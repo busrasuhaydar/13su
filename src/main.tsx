@@ -22,6 +22,7 @@ import { queryClient, useRealtime, useSession } from './lib/data';
 import { ToastProvider } from './components/ui';
 import { EditorProvider } from './components/Editors';
 import { Shell } from './components/Shell';
+import { Tips } from './components/Tips';
 import Login from './pages/Login';
 import Home from './pages/Home';
 const CalendarPage = lazy(() => import('./pages/Calendar'));
@@ -162,6 +163,7 @@ createRoot(document.getElementById('root')!).render(
       <ToastProvider>
         <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <CrystalCanvas />
+          <Tips />
           <ErrorBoundary><App /></ErrorBoundary>
         </BrowserRouter>
       </ToastProvider>

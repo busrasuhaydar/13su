@@ -2,7 +2,7 @@
 import { OPEN_STATUSES, OPP_STATUS_COLOR, OPP_STATUS_LABEL, PRIORITY_LABEL, PRIORITY_ORDER, PROJECT_STATUS_LABEL, STATUS_LABEL, TASK_CATEGORIES } from './types';
 import { setPref } from './prefs';
 import { setWeekStart } from './dates';
-import { repaintBook } from '../crystal/tallBook';
+import { bookPainted } from '../crystal/tallBook';
 
 export type DefKind = 'task_status' | 'priority' | 'project_status' | 'opp_status';
 export interface DefEntry { label?: string; color?: string }
@@ -67,8 +67,10 @@ export function applyLook(l: LookPrefs | undefined) {
   const crystal = l?.book === 'crystal';
   setPref('book', crystal ? 'crystal' : 'picture');
   if (r.classList.contains('crys') !== crystal) {
-    r.classList.toggle('crys', crystal);
-    requestAnimationFrame(() => { dispatchEvent(new Event('resize')); repaintBook(); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); });
+    // the old notebook stays on screen until the new one is fully drawn, then they cross-fade
+    const swap = async () => { r.classList.toggle('crys', crystal); dispatchEvent(new Event('resize')); await bookPainted(); dispatchEvent(new Event('resize')); };
+    const doc = document as Document & { startViewTransition?: (f: () => Promise<void>) => unknown };
+    if (doc.startViewTransition && document.querySelector('.cb-art')) doc.startViewTransition(swap); else void swap();
   }
   // Text size: every CSS font size is calc(Npx * var(--ts)), so only text grows/shrinks (layout stays put)
   r.style.fontSize = '';

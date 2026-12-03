@@ -524,6 +524,7 @@ export const TR: Record<string, string> = {
 "Daily goal": "Günün hedefi",
 "Daily goal saved": "Günün hedefi kaydedildi",
 "Daily goal: what do you want to achieve today?": "Günün hedefi: bugün neyi başarmak istiyorsun?",
+'Daily goal…': 'Günün hedefi…',
 "Daily plan": "Günlük plan",
 "Daily summary": "Günlük özet",
 "Dashed edge: date not confirmed": "Kesik kenar: tarih kesin değil",
@@ -2129,5 +2130,14 @@ export const TR: Record<string, string> = {
 "Colour key": "Renk açıklaması",
 "Free day": "Boş gün",
 "Add a task for today… (Enter)": "Bugüne görev ekle… (Enter)",
-"Add a task": "Görev ekle"
+"Add a task": "Görev ekle",
+"Grid": "Izgara",
+"Snap": "Hizalı",
+"Free": "Serbest",
+"Layout mode": "Düzen modu",
+"Edit menu": "Menüyü düzenle",
+"Menu done": "Menü tamam",
+"Boxes stay lined up. Drag the dots grip to reorder; drag an edge or corner to resize any box.": "Kutular hizalı sırada kalır. Sıralamak için noktalı tutamacı sürükle; boyutlandırmak için herhangi bir kutunun kenarını ya da köşesini çek.",
+"Put any box anywhere, at any size. Others make room, edges line up, nothing overlaps.": "Her kutuyu istediğin yere, istediğin boyutta koy. Diğerleri yer açar, kenarlar hizalanır, hiçbir şey üst üste binmez.",
+"No rules: any place, any size, boxes may overlap.": "Kural yok: istediğin yer, istediğin boyut, kutular üst üste binebilir."
 };

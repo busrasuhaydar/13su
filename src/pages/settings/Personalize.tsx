@@ -1,6 +1,7 @@
+import { Ring } from '../../crystal/Decor';
 // Ayarlar · kişiselleştirme: tanımlar, takvim, görünüm, düzen yedeği. Tümü profiles.ui_prefs'te (cihazlar arasında eşitlenir).
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, BookOpen, Download, Gem, ImageIcon, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, Download, Gem, ImageIcon, Plus, RotateCcw, Trash2, Upload, Check } from 'lucide-react';
 import { Field, useToast } from '../../components/ui';
 import { useProfile } from '../../lib/data';
 import { usePrefsWriter, type UiPrefs } from '../../lib/ui';
@@ -131,17 +132,26 @@ export function CalendarSettings() {
 }
 
 const ACCENTS = ['', '#FF4FA8', '#9C72F0', '#22CFC6', '#4FA3FF', '#F2B52E', '#FF6E5A', '#3FD98A'];
-/** Notebook look, first on the Settings page so it is easy to find */
+/** Notebook look, first on the Settings page: a small gallery, one picture per notebook */
 export function NotebookSettings() {
   const { ui, write } = useUi();
   const cur = ui.look?.book ?? 'picture';
   const set = (book: LookPrefs['book']) => write((u) => ({ ...u, look: { ...(u.look ?? {}), book } }));
+  const books = [['picture', 'Picture notebook', BookOpen], ['crystal', 'Crystal notebook', Gem]] as const;
   return (
     <section className="glass panel">
       <div className="panel-head"><h2>Notebook</h2><span className="small muted">On all devices</span></div>
-      <div className="row">
-        <button type="button" className={`btn ${cur === 'picture' ? 'btn-primary' : 'btn-glass'}`} aria-pressed={cur === 'picture'} onClick={() => set('picture')}><BookOpen size={15} />Picture notebook</button>
-        <button type="button" className={`btn ${cur === 'crystal' ? 'btn-primary' : 'btn-glass'}`} aria-pressed={cur === 'crystal'} onClick={() => set('crystal')}><Gem size={15} />Crystal notebook</button>
+      <div className="nbk-gallery">
+        {books.map(([id, label, Icon]) => (
+          <button key={id} type="button" className={`nbk-card${cur === id ? ' on' : ''}`} aria-pressed={cur === id} onClick={() => set(id)}>
+            <span className={`nbk-shot ${id}`} aria-hidden="true">
+              {id === 'picture'
+                ? <img src={`${import.meta.env.BASE_URL}crystal/notebook.png`} alt="" />
+                : <><i className="nbk-pg l" /><i className="nbk-pg r" /><span className="nbk-rings">{[0, 1, 2, 3].map((n) => <Ring key={n} />)}</span></>}
+            </span>
+            <span className="nbk-name"><Icon size={15} />{label}{cur === id && <Check size={15} />}</span>
+          </button>
+        ))}
       </div>
     </section>
   );

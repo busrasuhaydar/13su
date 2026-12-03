@@ -415,7 +415,7 @@ function DailyGoal() {
       qc.invalidateQueries({ queryKey: ['journal'] }); toast.ok('Daily goal saved');
     } catch (x) { toast.fail(x); }
   }
-  return <input id="home-goal" className="goal" aria-label="Daily goal" value={v} onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} placeholder="Daily goal: what do you want to achieve today?" />;
+  return <input id="home-goal" className="goal" aria-label="Daily goal" value={v} onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} placeholder="Daily goal…" />;
 }
 
 function SocialSummary() {

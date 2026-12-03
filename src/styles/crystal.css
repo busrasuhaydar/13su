@@ -1266,7 +1266,7 @@ html.zm .cb-turn-cast { display: none !important; }
 .moods { display: flex; flex-wrap: wrap; gap: 6px; }
 .mood { width: 44px; height: 44px; border-radius: 14px; border: 1px solid #fff; background: rgba(255,255,255,.7); font-size: calc(22px * var(--ts, 1)); cursor: pointer; transition: transform .2s var(--ease, ease); }
 .mood.on { background: linear-gradient(135deg, #FFD0EA, #EBDDFF); box-shadow: 0 0 0 2px #FF8CC6; transform: scale(1.06); }
-.fromday-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.fromday-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
 .fromday-img { aspect-ratio: 1; border-radius: 12px; overflow: hidden; display: block; }
 .ptabs-edit { display: grid; gap: 8px; margin-bottom: var(--s4); }
 .ed-tabs { flex-wrap: wrap; gap: 8px; overflow: visible; }
@@ -3465,7 +3465,7 @@ html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-chips .wchip .wtxt { display: none !important; }
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-date { font-size: min(calc(31px * var(--ts, 1)), 8.4cqi) !important; line-height: 1.04; }
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-date > span.d2 { font-size: 1.08em !important; }
-  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-greet .script { font-size: calc(25px * var(--ts, 1)) !important; }
+  html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .cr-greet .script { font-size: calc(19px * var(--ts, 1)) !important; }
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .hero-sum { margin: 4px 0 0; padding: 4px 0; font-size: calc(13.5px * var(--ts, 1)); }
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .prog { display: none; }
   html.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg .main .cr-hero .qa { margin-top: 4px; gap: 7px; }
@@ -4155,3 +4155,99 @@ html.editing #root .main .ed-chrome > .ed-grip { display: none !important; }
   html.editing #root .fx-box .fx-rs-c:not(.fx-rs-tl, .fx-rs-tr, .fx-rs-bl)::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, #FF8CC6, #E0479A); box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 2px 6px rgba(120,20,80,.35); }
   html.editing #root .fx-box .fx-grip { touch-action: none; }
 }
+
+/* ═════ notebook gallery (Settings → Notebook) ═════ */
+.nbk-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; }
+#root .nbk-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px; border: 2px solid rgba(255,255,255,.6); border-radius: 18px; background: none; cursor: pointer; font: inherit; color: var(--ink-900); }
+#root .nbk-card.on { border-color: #ff4fa8; box-shadow: 0 0 0 2px rgba(255,79,168,.35); }
+.nbk-shot { position: relative; display: block; width: 100%; aspect-ratio: 1672 / 941; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #3b2352, #7a3f72); }
+.nbk-shot > img { width: 100%; height: 100%; object-fit: contain; }
+.nbk-pg { position: absolute; top: 10%; bottom: 10%; border: 3px solid #f4ecfa; border-radius: 10px; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+.nbk-pg.l { left: 6%; width: 24%; } .nbk-pg.r { left: 37%; right: 6%; }
+.nbk-rings { position: absolute; left: 25%; width: 17%; top: 14%; bottom: 14%; display: flex; flex-direction: column; justify-content: space-between; }
+#root .nbk-rings img { position: static; display: block; width: 100%; height: auto; transform: none; }
+.nbk-name { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; font-weight: 600; }
+
+/* ═════ nothing cut off: edit tools wrap onto more lines; compact Home boxes grow with their content ═════ */
+html.ref.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg #root .cb-top { flex-wrap: wrap !important; height: auto !important; max-width: 100%; }
+html.ref.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg #root .cb-top .ed-dock { flex-wrap: wrap !important; justify-content: flex-end; overflow: visible !important; min-width: 0; max-width: 100%; }
+html.ref.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg #root .cb-top .ed-dock :is(.ed-bar, .fx-ctrl, .row) { flex-wrap: wrap !important; justify-content: flex-end; min-width: 0 !important; max-width: 100% !important; }
+html.ref.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg:is(.tall, .pbook) #root .main .home-grid.hg > :is(.hg-now, .hg-plan) > .glass.panel { max-height: none !important; overflow: visible !important; }
+html.ref.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg:is(.tall, .pbook) #root .main .home-grid.hg > :is(.hg-now, .hg-plan) :is(h2, h3, p, a, span) { white-space: normal; overflow-wrap: anywhere; }
+/* edit mode on narrow screens: a free strip inside each box for its tool buttons, so titles are not covered */
+@media (max-width: 1100px) { html.ref.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.editing #root .main .glass.panel { padding-top: 58px !important; } }
+/* very narrow phones: the Home quick buttons wrap their label instead of cutting it */
+@media (max-width: 420px) { html.ref.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.xg.pbook #root .main .hero-main .qa > .btn { white-space: normal !important; height: auto !important; min-height: 34px !important; line-height: 1.15 !important; padding: 4px !important; min-width: 0 !important; overflow: visible !important; text-align: center; } }
+
+/* ═════ 4 Dec 2026: layout modes, edit panel, name tips, nothing against the frame (#root#root beats every older block) ═════ */
+.su-tip { position: fixed; z-index: 2147483000; left: 0; top: 0; max-width: min(240px, calc(100vw - 12px)); padding: 5px 10px; border-radius: 10px; background: #2a1236; color: #fff; font: 600 calc(12.5px * var(--ts, 1))/1.35 var(--f-body, Figtree, sans-serif); box-shadow: 0 6px 18px rgba(30,8,40,.35); pointer-events: none; visibility: hidden; }
+.su-tip.on { visibility: visible; }
+
+/* edit panel: one tidy card at the top of the page; every tool the same size, with its name */
+html #root#root .ed-dock:empty { display: none !important; }
+html #root#root .ed-dock { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px !important; margin: 4px 14px 14px 22px !important; padding: 10px !important; border-radius: 18px; background: rgba(255,248,253,.94); border: 1px solid #fff; box-shadow: 0 8px 22px rgba(90,30,80,.18); color: #2a1236; position: relative; z-index: 5; }
+html #root#root .ed-dock :is(.ed-bar, .ed-bar .row, .fx-ctrl) { display: contents !important; }
+html #root#root .ed-dock .lm-seg { grid-column: 1 / -1; order: -3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: rgba(140,70,150,.12); }
+html #root#root .ed-dock .lm-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; margin: 0; padding: 4px; border: 0; border-radius: 11px; background: none; color: #2a1236; font: 700 calc(13px * var(--ts, 1)) var(--f-body, Figtree, sans-serif); cursor: pointer; }
+html #root#root .ed-dock .lm-seg button.on { background: linear-gradient(135deg, #ff7fc0, #d93d92); color: #fff; box-shadow: 0 3px 10px rgba(180,40,110,.3); }
+html #root#root .ed-dock .lm-help { grid-column: 1 / -1; order: -2; margin: 0 4px 2px; font-size: calc(12.5px * var(--ts, 1)); line-height: 1.4; text-align: left; color: #4a2c56; }
+html #root#root .ed-dock .btn { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important; width: 100% !important; min-width: 0 !important; height: 52px !important; min-height: 52px !important; margin: 0 !important; padding: 4px !important; border-radius: 13px !important; border: 1px solid rgba(150,80,150,.22) !important; background: #fff !important; box-shadow: 0 2px 6px rgba(90,30,80,.1) !important; color: #2a1236 !important; font-size: calc(11.5px * var(--ts, 1)) !important; line-height: 1.15 !important; white-space: normal !important; text-align: center; }
+html #root#root .ed-dock .btn svg { width: 17px !important; height: 17px !important; flex: none; color: #b02f79; }
+html #root#root .ed-dock .btn:disabled { opacity: .42; }
+html #root#root .ed-dock .btn-danger { background: #ffe3ec !important; }
+html #root#root .ed-dock .small { align-self: center; font-size: calc(12px * var(--ts, 1)); }
+html #root#root .ed-dock .fx-gap { grid-column: 1 / -1; display: flex !important; align-items: center; gap: 8px; margin: 0; padding: 2px 4px; font-size: calc(12.5px * var(--ts, 1)); }
+html #root#root .ed-dock .fx-gap input { flex: 1; min-width: 60px; width: auto !important; }
+
+/* handles stay inside their box, so the page edge never cuts them */
+html.editing #root#root .fx-box .fx-rs-r { right: 0 !important; }
+html.editing #root#root .fx-box .fx-rs-l { left: 0 !important; }
+html.editing #root#root .fx-box .fx-rs-t { top: 0 !important; }
+html.editing #root#root .fx-box .fx-rs-b { bottom: 0 !important; }
+@media (min-width: 761px) and (pointer: fine) {
+  html.editing #root#root .fx-box .fx-rs-c { width: 18px !important; height: 18px !important; right: 1px !important; bottom: 1px !important; left: auto !important; top: auto !important; }
+  html.editing #root#root .fx-box .fx-rs-tl { left: 1px !important; top: 1px !important; right: auto !important; bottom: auto !important; }
+  html.editing #root#root .fx-box .fx-rs-tr { right: 1px !important; top: 1px !important; bottom: auto !important; }
+  html.editing #root#root .fx-box .fx-rs-bl { left: 1px !important; bottom: 1px !important; right: auto !important; top: auto !important; }
+}
+/* grid mode: reorder with the dots grip of each card */
+html.editing.lm-grid #root#root .main .ed-chrome > .ed-grip { display: inline-grid !important; }
+
+/* a size the user chose is exactly that size; whatever does not fit scrolls inside the box */
+html #root#root .main .fx-h { height: var(--fx-h) !important; max-height: none !important; min-height: 0 !important; }
+html #root#root .main .fx-h:is(.glass, .hero, .cv-item), html #root#root .main .fx-h > :is(.glass.panel, section, .hero) { overflow: hidden auto !important; }
+html #root#root .main .fx-h > :is(.glass.panel, section, .hero) { height: 100% !important; max-height: 100% !important; min-height: 0 !important; }
+html #root#root .main .fx-w { width: var(--fx-w) !important; max-width: 100% !important; min-width: 0 !important; }
+html #root#root .main .fx-span { grid-column: span var(--fx-span) !important; }
+html #root#root .main.fx-free .fx-abs.fx-sized:is(.glass, .hero, .cv-item), html #root#root .main.fx-free .fx-abs.fx-sized > :is(.glass.panel, section, .hero) { overflow: hidden auto !important; min-height: 0 !important; }
+/* rule-less mode: exact places, the box moved last is on top */
+html #root#root .main.fx-free.fx-raw .fx-abs { z-index: var(--fx-z, 1) !important; }
+html #root#root .main.fx-free.fx-raw .fx-abs:is(.glass, .hero, .cv-item), html #root#root .main.fx-free.fx-raw .fx-abs > :is(.glass.panel, section, .hero) { overflow: hidden auto !important; min-height: 0 !important; }
+
+/* notes are visible even when empty */
+html #root#root .main .cv-item.cv-note { display: flex; flex-direction: column; min-height: 90px; border-radius: 16px; background: var(--cv); }
+html #root#root .main .cv-item.cv-note textarea.cv-note { flex: 1; width: 100% !important; min-height: 74px; padding: 12px 14px; border: 0; background: transparent; color: #2a1236; resize: none; }
+html.editing #root#root .main .cv-item.cv-note textarea.cv-note { padding-top: 46px; }
+
+/* corner flowers keep inside the page and never lie on a button */
+html #root#root .main .home-grid .glass.panel.now-next { padding-bottom: 92px !important; }
+html #root#root .main .home-grid .glass.panel.now-next::after { right: -8px !important; bottom: -10px !important; width: 96px !important; height: 86px !important; background: url('/crystal/lotus.png') center / contain no-repeat !important; }
+html #root#root .main .cr-hero::before { right: 0 !important; }
+html #root#root .main .cr-hero::after { right: 0 !important; bottom: 0 !important; }
+
+/* phones: buttons, boxes and scrolled content stay inside the notebook's chrome frame; the spine rings have room */
+html.pbook #root#root .cb-top { padding-right: 14px !important; padding-left: 3px !important; }
+html.pbook #root#root .cb-scroll { margin: 0 11px 20px 5px !important; }
+html.pbook #root#root .ed-dock { margin: 2px 2px 12px !important; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+/* index tab names fit their tab */
+html.pbook #root#root .cb-tabs > .cb-tab, html.pbook #root#root .cb-tabs > .cb-tab * { letter-spacing: 0 !important; font-size: min(9.5px, 14.5cqh) !important; }
+/* menu editing: small buttons under each name instead of big ones piled on it */
+html #root#root .cr-nav.ed-nav .ed-item { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 2px; }
+html #root#root .cr-nav.ed-nav .ed-chrome { justify-content: flex-end; gap: 3px; margin: 0 0 6px; }
+html #root#root .cr-nav.ed-nav .ed-chrome .ed-btn { width: 28px !important; height: 28px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; }
+/* narrow phones: the framed page is a little narrower, so the hero keeps its date on two lines */
+@media (max-width: 420px) {
+  html.pbook #root#root .main .cr-hero { padding-left: 16px !important; padding-right: 16px !important; }
+  html.pbook #root#root .main .cr-hero h1 :is(.d1, .d2) { font-size: calc(19px * var(--ts, 1)) !important; }
+}
+html #root#root .ed-dock .fx-gap { order: 9; }

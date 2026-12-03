@@ -3,10 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  BookOpen, CalendarDays, CalendarHeart, CalendarPlus, CheckSquare, Files, FolderHeart, Gem, Home, Images, Landmark, Lightbulb, ListPlus,
-  LayoutTemplate, LogOut, Megaphone, Pin, Plus, Search, Settings, Sparkles, Users, X, type LucideIcon, BellRing, NotebookPen, NotebookTabs, Inbox, Frame, BriefcaseBusiness, Hash,
-} from 'lucide-react';
+import { BookOpen, CalendarDays, CalendarHeart, CalendarPlus, CheckSquare, Files, FolderHeart, Gem, Home, Images, Landmark, Lightbulb, ListPlus, LayoutTemplate, LogOut, Megaphone, Pin, Plus, Search, Settings, Sparkles, Users, X, type LucideIcon, BellRing, NotebookPen, NotebookTabs, Inbox, Frame, BriefcaseBusiness, Hash, Pencil, Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getPref, setPref } from '../lib/prefs';
 import { todayKey } from '../lib/dates';
@@ -106,6 +103,8 @@ function navJewel(n: number): CSSProperties {
 export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
   const loc = useLocation();
   const { on } = useEditMode();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => { if (!on) setMenu(false); }, [on]);
   const { lay, pins, groups, togglePin, addGroup, delGroup } = useNavLayout();
   const fav = useFavorites();
   const navBy = new Map(NAV.map((n) => [n.match, n]));
@@ -135,9 +134,11 @@ export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
   };
   // group names are quiet labels: no arrows, nothing folds away, every section stays one tap away
   const head = (it: LayoutItem) => <div key={it.id} className="nav-group-h" role="presentation"><span className="lbl">{it.name}</span></div>;
-  if (!on) {
+  // edit mode leaves the menu as it is until "Edit menu" is pressed: no buttons piled over every item
+  if (!on || !menu) {
     return (
       <nav className="cr-nav" aria-label="Main menu">
+        {on && <button type="button" className="btn btn-glass btn-sm nav-add" onClick={() => setMenu(true)}><Pencil size={14} /><span className="lbl">Edit menu</span></button>}
         {rows.map(({ it, g }) => (it.hidden || folded(it.id, g) ? null : gIds.has(it.id) ? head(it) : body(it)))}
       </nav>
     );
@@ -145,6 +146,7 @@ export function DesktopNav({ hideHome = true }: { hideHome?: boolean }) {
   const unpinned = fav.list.filter((f) => !pins.some((p) => p.id === f.id));
   return (
     <nav className="cr-nav ed-nav" aria-label="Main menu (editing)">
+      <button type="button" className="btn btn-primary btn-sm nav-add" onClick={() => setMenu(false)}><Check size={14} /><span className="lbl">Menu done</span></button>
       <Sortable ids={rows.map((r) => r.it.id)} onMove={lay.move}>
         {rows.map(({ it }) => (
           <EditableItem key={it.id} item={it} lay={lay} className={gIds.has(it.id) ? 'nav-g' : 'nav-r'}

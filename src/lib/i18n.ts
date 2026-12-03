@@ -58,6 +58,8 @@ const PREFIX: [string, string, boolean][] = ([
   ['More actions for ', 'Diğer işlemler: ', true], ['Add subpage to ', 'Alt sayfa ekle: ', true], ['Color for ', 'Renk: ', true], ['Name for ', 'Ad: ', true],
   ['Add for ', 'Ekle: ', true], ['Open ', 'Aç: ', true], ['Edit ', 'Düzenle: ', true], ['Delete group ', 'Grubu sil: ', true], ['Delete ', 'Sil: ', true],
   ['Rename ', 'Yeniden adlandır: ', true], ['Move ', 'Taşı: ', true], ['Show ', 'Göster: ', true], ['Hide ', 'Gizle: ', true], ['Drag ', 'Sürükle: ', true],
+  ['Add a task on ', 'Görev ekle: ', true], ['Mark follow-up with ', 'Takip tamam: ', true], ['Remove follow-up for ', 'Takibi kaldır: ', true], ['Theme color ', 'Tema rengi: ', true], ['Remove ', 'Kaldır: ', true],
+  ['Expand ', 'Genişlet: ', true],
   ['Unpin ', 'Kaldır: ', true], ['Use ', 'Kullan: ', true], ['Copy ', 'Kopyala: ', true], ['New ', 'Yeni: ', true],
   ['Last: ', 'Son: ', false], ['Created ', 'Oluşturuldu ', false], ['· Edited ', '· Düzenlendi ', false], ['Next: ', 'Sonraki: ', false], ['Was due ', 'Son tarihi: ', false], ['Agenda · from ', 'Ajanda · ', false],
   ['Previouspage: ', 'Önceki sayfa: ', true], ['Nextpage: ', 'Sonraki sayfa: ', true], ['Previous page: ', 'Önceki sayfa: ', true], ['Next page: ', 'Sonraki sayfa: ', true],

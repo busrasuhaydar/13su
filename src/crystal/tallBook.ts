@@ -48,7 +48,13 @@ function splitRings(img: HTMLImageElement) {
   return { base, ring };
 }
 
+let ring3d: Promise<HTMLCanvasElement | null> | null = null;
 let src: Promise<HTMLImageElement> | null = null, shown = '', timer = 0, lastH = 0;
+let waiting: (() => void)[] = [];
+const load = (url: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+const painted = () => { waiting.forEach((f) => f()); waiting = []; };
+/** resolves once the notebook on screen has been redrawn (or after a moment, so nothing can hang) */
+export const bookPainted = () => new Promise<void>((ok) => { waiting.push(ok); setTimeout(ok, 900); repaintBook(); });
 /** the picture has just appeared on the page (e.g. right after signing in): draw it for this screen */
 export const repaintBook = () => paintTallBook(lastH);
 export function paintTallBook(designH: number) {
@@ -59,23 +65,25 @@ export function paintTallBook(designH: number) {
     const phone = isPhone(), on = phone || isTall();
     // on a phone the picture's size comes from the stylesheet (it ends above the bottom bar)
     // not on the page yet (sign-in screen): its onLoad calls repaintBook
-    if (!art || (phone && !art.clientHeight)) return;
+    if (!art || (phone && !art.clientHeight)) return painted();
     const crys = document.documentElement.classList.contains('crys');
     const plain = `${import.meta.env.BASE_URL}crystal/notebook.png`;
-    src ??= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = plain; });
+    src ??= load(plain);
     const img = await src, W = img.naturalWidth, H = img.naturalHeight;
     const outH = !on ? H : phone ? Math.max(H, Math.round(art.clientHeight / PHONE_S)) : Math.max(H, Math.round((H * designH) / ((TALL_W * H) / W)));
     const outW = phone ? Math.round(art.clientWidth / PHONE_S) : W;
     const key = `${outW}x${outH}${crys ? 'c' : ''}`;
-    if (key === shown && art.src.startsWith('blob:')) return;
-    let c = lengthen(img, outH, !on ? (RING_Y[3] - RING_Y[0]) / 3 : phone ? PHONE_STEP : RING_STEP, crys);
+    if (key === shown && art.src.startsWith('blob:')) return painted();
+    // rendered once; if WebGL is not available the photographed ring is used instead
+    if (crys) ring3d ??= import('./rings3d').then((m) => m.renderRing()).catch(() => null);
+    let c = lengthen(img, outH, !on ? (RING_Y[3] - RING_Y[0]) / 3 : phone ? PHONE_STEP : RING_STEP, crys, crys ? await ring3d : null);
     if (phone) c = narrow(c, outW);
-    c.toBlob((blob) => { if (!blob) return; const old = art.src; art.src = URL.createObjectURL(blob); art.dataset.kind = crys ? 'c' : 'p'; shown = key; if (old.startsWith('blob:')) URL.revokeObjectURL(old); });
+    c.toBlob((blob) => { if (!blob) return painted(); const old = art.src; art.src = URL.createObjectURL(blob); art.dataset.kind = crys ? 'c' : 'p'; shown = key; if (old.startsWith('blob:')) URL.revokeObjectURL(old); art.decode().catch(() => {}).then(painted); });
   }, 120);
 }
 
 /** the picture grown downwards to `outH`, rings repeated every `step` */
-function lengthen(img: HTMLImageElement, outH: number, step: number, ringsOnly = false) {
+function lengthen(img: HTMLImageElement, outH: number, step: number, ringsOnly = false, ring3d: HTMLCanvasElement | null = null) {
   const W = img.naturalWidth, H = img.naturalHeight;
   const c = document.createElement('canvas'); c.width = W; c.height = outH;
   const g = c.getContext('2d')!, total = GAPS.reduce((n, [a, b]) => n + b - a, 0);
@@ -87,7 +95,13 @@ function lengthen(img: HTMLImageElement, outH: number, step: number, ringsOnly =
   // crystal notebook: its glass is drawn live, only the chrome rings come from the picture
   if (ringsOnly) g.clearRect(0, 0, W, outH);
   const first = RING_Y[0], last = RING_Y[3] + outH - H, n = Math.max(4, Math.round((last - first) / step) + 1);
-  for (let i = 0; i < n; i++) g.drawImage(ring, RING_X, Math.round(first + ((last - first) * i) / (n - 1)));
+  // crystal notebook: real 3D chrome loops (three.js), centred on the spine; larger on phones, where the
+  // picture is shown at a quarter of its size (and never past the cut left edge there)
+  if (ringsOnly && ring3d) {
+    const w = isPhone() ? 176 : 154, h = (w * ring3d.height) / ring3d.width;
+    const x = isPhone() ? CUT_L + 1 : RING_X + RING_W / 2 - w / 2 - 3;
+    for (let i = 0; i < n; i++) g.drawImage(ring3d, x, Math.round(first + (ring.height - h) / 2 + ((last - first) * i) / (n - 1)), w, h);
+  } else for (let i = 0; i < n; i++) g.drawImage(ring, RING_X, Math.round(first + ((last - first) * i) / (n - 1)));
   return c;
 }
 
