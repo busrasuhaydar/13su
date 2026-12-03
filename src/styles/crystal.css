@@ -4146,7 +4146,12 @@ html.editing #root .main .ed-chrome > .ed-grip { display: none !important; }
 /* phones: only the bottom-right corner dot (the other three crowded the gaps between boxes), kept inside the gap */
 @media (max-width: 760px) { html.editing #root .fx-box :is(.fx-rs-tl, .fx-rs-tr, .fx-rs-bl) { display: none !important; } html.editing #root .fx-box .fx-rs-c { width: 24px !important; height: 24px !important; right: -8px !important; bottom: -8px !important; } }
 
-/* edit handles never scroll the page on touch; phones resize from the toolbar button (edge dots hidden there) */
-html.editing #root .fx-box .fx-b { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } /* page scrolling stays on everywhere (owner) */
-@media (max-width: 760px), (pointer: coarse) { html.editing #root .fx-box .fx-rs { display: none !important; } }
-@media (min-width: 761px) and (pointer: fine) { html.editing #root .fx-box .fx-size { display: none; } }
+/* touch screens: one small pink corner dot per box, inside the box corner (never in the gap, never near the page
+   edge). A wide invisible ring around it is the grip, so a finger that lands near the dot gets it; the page still
+   scrolls from everywhere else. Only that dot and the ✥ button take the finger instead of scrolling. */
+@media (max-width: 760px), (pointer: coarse) {
+  html.editing #root .fx-box :is(.fx-rs-tl, .fx-rs-tr, .fx-rs-bl, .fx-rs-l, .fx-rs-t, .fx-rs-r, .fx-rs-b) { display: none !important; }
+  html.editing #root .fx-box .fx-rs-c:not(.fx-rs-tl, .fx-rs-tr, .fx-rs-bl) { display: block !important; width: 44px !important; height: 44px !important; right: 2px !important; bottom: 2px !important; left: auto !important; top: auto !important; background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 50% !important; touch-action: none; z-index: 6; }
+  html.editing #root .fx-box .fx-rs-c:not(.fx-rs-tl, .fx-rs-tr, .fx-rs-bl)::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, #FF8CC6, #E0479A); box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 2px 6px rgba(120,20,80,.35); }
+  html.editing #root .fx-box .fx-grip { touch-action: none; }
+}
