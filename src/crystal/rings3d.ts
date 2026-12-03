@@ -79,7 +79,7 @@ export function renderRing(scale = 5): HTMLCanvasElement {
 
   // the loop lies across the spine and comes out towards the viewer (seen almost edge-on, like the photo ring):
   // a thick band whose middle bows slightly up and whose ends curl down into the holes
-  const R = 56, TUBE = 11, TILT = Math.PI / 2 - 0.24, END = 0.14, Y0 = -8;
+  const R = 44, TUBE = 10.5, TILT = Math.PI / 2 - 0.32, END = 0.14, Y0 = -8;
   const loop = new THREE.Group();
   const torus = new THREE.Mesh(new THREE.TorusGeometry(R, TUBE, 64, 260, Math.PI + END * 2), chrome);
   torus.rotation.z = -END;
