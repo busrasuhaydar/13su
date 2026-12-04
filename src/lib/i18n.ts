@@ -48,6 +48,7 @@ const EN_FIX: Record<string, string> = {
   'Canlı güncelleme denemesi': 'Live update test', 'Dokunun, içerik paylaşmaya hazır açılsın.': 'Tap to open the content ready to share.', 'Web sitesi': 'Website',
 };
 const EN_PATTERNS: [RegExp, string][] = [
+  [/^(Görev|Etkinlik): Yarın · (.+)$/, '$1: Tomorrow · $2'], [/^(Görev|Etkinlik): Bugün · (.+)$/, '$1: Today · $2'], [/^(Görev|Etkinlik): 15 dakika sonra · (.+)$/, '$1: In 15 minutes · $2'],
   [/^Görev: (.+)$/, 'Task: $1'], [/^Etkinlik: (.+)$/, 'Event: $1'], [/^Yayınlandı · (.+)$/, 'Published · $1'],
   [/^Paylaşma zamanı ✦ · (.+)$/, 'Time to share ✦ · $1'], [/^Yayınlanamadı · (.+)$/, 'Couldn’t publish · $1'], [/^Web sitesi: (.+)$/, 'Website: $1'],
 ];
@@ -110,7 +111,7 @@ function toTurkish(s: string, attr = false): string | null {
 function toEnglishFix(s: string): string | null {
   const hit = EN_FIX[s];
   if (hit !== undefined) return hit;
-  for (const [re, rep] of EN_PATTERNS) if (re.test(s)) return s.replace(re, rep);
+  for (const [re, rep] of EN_PATTERNS) if (re.test(s)) return s.replace(re, rep).replace(/^Görev: /, 'Task: ').replace(/^Etkinlik: /, 'Event: ');
   return null;
 }
 /** Translate one UI string for the current language (null = leave as is). Exported for code that builds text itself. */

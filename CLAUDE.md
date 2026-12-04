@@ -1,4 +1,4 @@
-# SU'rreal Magical Journal · 11su (English)
+# SU'rreal Magical Journal · 13su (English)
 
 English crystal journal: React 18 + TypeScript + Vite, TanStack Query, Supabase project `tjouaydmwmokbuomyyub`, crystal/WebGL theme in `src/crystal/`. Dev: launch config `journal-5192` (port 5192; 5190 belongs to `~/Desktop/10sujournal`, 5188 belongs to `~/Desktop/8sujournal`, 5186 to `~/Desktop/7.sujournal`; 5176 may be served by `~/Desktop/6journalsu`). Make sure the server runs from THIS folder. Folder `~/Desktop/11su` (copied from `~/Desktop/10sujournal` on 4 Dec 2026; that one from `~/Desktop/8sujournal` on 1 Dec 2026; earlier `7.sujournal` → `4sujournall` → `4magical journal` → `3su.journal` → `su magical journal2`; Turkish original: `~/Desktop/Su Kristal Defter`).
 
@@ -197,3 +197,9 @@ Rules at the END of `src/styles/crystal.css` win; earlier crystal blocks are ove
 - Crystal notebook rings are real 3D chrome loops: `src/crystal/rings3d.ts` (`three`, rendered once, drawn by `tallBook.ts`). The picture notebook keeps its photo rings (owner: crystal only). Ring = physical chrome (clear coat) + studio soft boxes, hinge sleeve, rolled grommets, 2x super-sampled.
 - Newest CSS overrides use `html #root#root …` (beats the long `.xg` selectors).
 - Dev only: HMR can re-run `main.tsx` and hang the preview tab / hold the Supabase auth lock; close the Browser pane and reopen instead of reusing the tab.
+
+## 13su (4 Dec 2026) — overrides older notes above
+- Folder `~/Desktop/13su`, public repo `busrasuhaydar/13su` (remote `journal13`), live https://busrasuhaydar.github.io/13su/.
+- Migration 0025 (applied): `tasks.planned_due`; an early "done" moves the task to today and remembers the planned day; `uncomplete_task` restores it. Completing a future task asks first (`useCompleteTask` in data.ts, window.confirm EN/TR).
+- Migration 0026 (applied): `gen_auto_reminders` for tasks AND events (trigger `events_auto_reminders`): "Yarın · …" day before 09:00, "Bugün · …" 09:00 (or 30 min before an early start), "15 dakika sonra · …" for timed ones; passed-but-current ones fire at once; never twice. Labels are Turkish (live dispatcher is Turkish); EN mode translates via `EN_PATTERNS` in i18n.ts.
+- E-mail setup guide: `docs/EMAIL_NOTIFICATIONS.md` (needs `RESEND_API_KEY`; live dispatcher ignores per-task `channel='email'`).

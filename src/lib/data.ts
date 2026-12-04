@@ -265,7 +265,16 @@ export function useCompleteTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, done }: { id: string; done: boolean }) => {
-      if (done) return run(supabase.rpc('complete_task', { p_id: id }));
+      if (done) {
+        // Marking a future task done moves it to today (and recurring ones count from today): ask first.
+        const { data: t } = await supabase.from('tasks').select('due_date,starts_at').eq('id', id).single();
+        const day = t?.due_date ?? (t?.starts_at ? dayKeyOf(t.starts_at) : null);
+        if (day && day > todayKey()) {
+          const tr = localStorage.getItem('su-lang') === 'tr';
+          if (!window.confirm(tr ? `Bu görev ${day} tarihli. Bugün yaptın mı? Bugüne işaretlenecek; tekrarlıysa sonraki tarih bugünden sayılacak.` : `This task is planned for ${day}. Did you do it today? It will be marked done today; if it repeats, the next date counts from today.`)) throw new Error(tr ? 'Vazgeçildi' : 'Cancelled');
+        }
+        return run(supabase.rpc('complete_task', { p_id: id }));
+      }
       return run(supabase.rpc('uncomplete_task', { p_id: id }));
     },
     onSuccess: () => invalidateTasks(qc),

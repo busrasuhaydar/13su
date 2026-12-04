@@ -187,7 +187,7 @@ float star4(vec2 q, float len) {
 vec3 crystalGlints(vec3 col, vec2 p, vec2 c, vec2 h, float r, float e) {
   if (min(h.x, h.y) < 40.0) return col;
   vec2 d = p - c, q = abs(d) - (h - r);
-  float corner = step(0.0, q.x) * step(0.0, q.y);
+  float corner = smoothstep(-r, 0.0, q.x) * smoothstep(-r, 0.0, q.y);   // soft: a hard step left a square block on the rim
   float lit = d.x * d.y > 0.0 ? 1.0 : 0.55;                   // top left and bottom right shine most
   col = mix(col, vec3(1.0), corner * lit * exp(-(e - 4.0) * (e - 4.0) / 28.0) * 0.55);
   float off = r * 0.2929 + 2.5;
@@ -205,7 +205,7 @@ vec3 book(vec3 col, vec2 p) {
   vec2 s = uStage.zw / vec2(1672.0, 941.0), q = p / s;
   // no frosted pane anywhere (it read as a stray opaque rectangle): only a soft, edgeless veil keeps the menu readable
   float left = sdRound(q, vec2(280.0, 450.0), vec2(112.0, 374.0), 60.0);
-  return mix(col, mix(skyAt(p, uBgLod + 3.0), vec3(1.0), 0.45), smoothstep(34.0, -46.0, left));
+  return col + 0.0 * left; // owner: no veil at all (low-res blur showed as square pixels / opaque band)
 }
 `;
 
@@ -300,8 +300,8 @@ void main() {
     float d = sdRound(p - vec2(0.0, tilt), c, h, r);
 
     // the book's cover: two more crystal sheets peeking out at the sides, and its bright reflection on the table
-    if (S.y > 26.0 && d > 0.0) {
-      for (int k = 2; k >= 1; k--) {
+    if (false) {
+      for (int k = 2; k >= 1; k--) {   // extra sheets peeking out removed: they overlapped the frame as square strips
         float f = float(k);
         float ds = sdRound(p - vec2(0.0, f * 3.0 + tilt), c, h + vec2(f * 11.0, f * 1.0 - 4.0), r + f * 5.0);
         float in_ = smoothstep(1.0, -1.0, ds);
@@ -341,7 +341,7 @@ void main() {
     float thick = O.x;
 
     // real thick crystal: the picture bends only on the rounded edge (the face stays still)
-    vec2 bendE = M.z > 0.0 ? vec2(0.0) : -g * lensK(e, B) * thick * 1.8;
+    vec2 bendE = M.z > 0.0 ? vec2(0.0) : -g * lensK(e, B) * min(thick, B) * 0.6;   // gentle: a strong bend smeared the picture into a blurred band
     vec2 offR = bendE, offG = bendE, offB = bendE, mag = vec2(0.0);
     vec2 base = p;
     if (M.z > 0.0) base = M.xy + (p - R.xy) * (M.zw / R.zw);
@@ -354,12 +354,11 @@ void main() {
     // süt beyazı okunurluk katmanı (kenarda berrak, içte buzlu)
     float milk = S.w * 0.82 * smoothstep(0.15, 1.0, tt);
     vec3 glass = mix(refr * vec3(1.02, 1.02, 1.02), vec3(0.99, 0.99, 0.99), milk);
-    glass += vec3(0.04, 0.02, 0.05) * (1.0 - milk);
 
     glass = liquidLight(glass, g, e, B * 1.25);
     if (M.z <= 0.0) {
       // pink pearl in the body of the thicker panes
-      glass = rosePearl(glass, p, clamp(0.08 + S.w * 0.9, 0.0, 0.3) * smoothstep(0.02, 0.5, tt));
+      glass = rosePearl(glass, p, clamp(S.w * 0.9, 0.0, 0.3) * smoothstep(0.02, 0.5, tt));   // clear panes: no milky film (stacked panes made opaque bands)
       glass = crystalFrame(glass, p - c, g, e * 0.85);
       if (B > 14.0) { glass = stackedEdges(glass, p, e); glass = crystalGlints(glass, p, c, h, r, e); glass = rimSparkle(glass, p, e); glass = rimBloom(glass, p, c, h, d); }
     }
@@ -419,8 +418,8 @@ ${LIQUID}void main() {
   g = length(g) > 0.01 ? normalize(g) : vec2(0.0, -1.0);
   float fk = clamp(min(h.x, h.y) / (62.0 * uK), 0.55, 1.4) * uK;
   float Bg = min(24.0 * uK, min(h.x, h.y) * 0.5);
-  vec3 under = bg(p, uBgLod + 1.0);
-  vec3 col = glassSlab(under, p, g, e, Bg, Bg * 1.9, 0.42);
+  vec3 under = bg(p, uBgLod);
+  vec3 col = glassSlab(under, p, g, e, Bg, Bg * 1.9, 0.0);
   col = crystalFrame(col, p - c, g, e / fk);
   col = crystalGlints(col, p, c, h, r, e);
   col = rimSparkle(col, p, e);

@@ -15,10 +15,10 @@ const focusX = (va: number) => { if (custom) return 0.5; const t = Math.min(Math
 
 type Kind = { r: number; bevel: number; frost: number; milk: number; thick: number; shadow: number; rim: number; irid: number };
 const KINDS: Record<string, Kind> = {
-  cover: { r: 34, bevel: 30, frost: 0.03, milk: 0.04, thick: 34, shadow: 1, rim: 1.35, irid: 0.8 },
+  cover: { r: 34, bevel: 30, frost: 0, milk: 0, thick: 34, shadow: 1, rim: 1.35, irid: 0.8 },
   page: { r: 26, bevel: 22, frost: 0, milk: 0, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.5 },
-  left: { r: 26, bevel: 22, frost: 0.2, milk: 0.16, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.6 },
-  spine: { r: 14, bevel: 9, frost: 0.15, milk: 0.08, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
+  left: { r: 26, bevel: 22, frost: 0, milk: 0, thick: 28, shadow: 0.8, rim: 1.3, irid: 0.6 },
+  spine: { r: 14, bevel: 9, frost: 0, milk: 0, thick: 18, shadow: 0, rim: 1.1, irid: 1 },
   dock: { r: 30, bevel: 14, frost: 0.25, milk: 0.08, thick: 18, shadow: 0.9, rim: 1, irid: 0.7 },
   bar: { r: 22, bevel: 10, frost: 0, milk: 0, thick: 12, shadow: 0, rim: 0.8, irid: 0.6 },
   box: { r: 22, bevel: 9, frost: 0.1, milk: 0.03, thick: 16, shadow: 0, rim: 0.95, irid: 0.8 },
@@ -291,7 +291,7 @@ export function startCrystal(canvas: HTMLCanvasElement): () => void {
       const mid0 = L.right + p, mid1 = R.left - p;
       out.push(['cover', L.left - p - P, lt - P, R.right + p + P - (L.left - p - P), lb - lt + 2 * P]);
       out.push(['left', L.left - p, lt, Math.max(mid0, (L.right + R.left) / 2 - 8 * s) - (L.left - p), lb - lt]);
-      out.push(['spine', Math.min(mid0, (L.right + R.left) / 2 - 8 * s), lt + 22 * s, Math.max(mid1 - mid0, 16 * s), lb - lt - 44 * s]);
+      // no separate spine pane: three panes met under the rings and stacked their rims into a blurred band
       out.push(['page', Math.min(mid1, (L.right + R.left) / 2 + 8 * s), lt, R.right + p - Math.min(mid1, (L.right + R.left) / 2 + 8 * s), lb - lt]);
     } else if (document.documentElement.classList.contains('pbook')) {
       // phone: the cover fills the notebook's place (the picture's box, clear of the index tabs), the page sits inside it
