@@ -62,7 +62,7 @@ const PREFIX: [string, string, boolean][] = ([
   ['Add a task on ', 'Görev ekle: ', true], ['Mark follow-up with ', 'Takip tamam: ', true], ['Remove follow-up for ', 'Takibi kaldır: ', true], ['Theme color ', 'Tema rengi: ', true], ['Remove ', 'Kaldır: ', true],
   ['Expand ', 'Genişlet: ', true],
   ['Unpin ', 'Kaldır: ', true], ['Use ', 'Kullan: ', true], ['Copy ', 'Kopyala: ', true], ['New ', 'Yeni: ', true],
-  ['Last: ', 'Son: ', false], ['Created ', 'Oluşturuldu ', false], ['· Edited ', '· Düzenlendi ', false], ['Next: ', 'Sonraki: ', false], ['Was due ', 'Son tarihi: ', false], ['Agenda · from ', 'Ajanda · ', false],
+  ['Last: ', 'Son: ', false], ['Created ', 'Oluşturuldu ', false], ['· Edited ', '· Düzenlendi ', false], ['Next: ', 'Sonraki: ', false], ['Show all (', 'Tümünü göster (', false], ['Was due ', 'Son tarihi: ', false], ['Agenda · from ', 'Ajanda · ', false],
   ['Previouspage: ', 'Önceki sayfa: ', true], ['Nextpage: ', 'Sonraki sayfa: ', true], ['Previous page: ', 'Önceki sayfa: ', true], ['Next page: ', 'Sonraki sayfa: ', true],
 ] as [string, string, boolean][]).sort((a, b) => b[0].length - a[0].length);
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [

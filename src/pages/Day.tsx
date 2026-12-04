@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState, type DragEvent, type PointerEvent as RPE } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, LayoutTemplate, Plus, Link2, FileText, Music, Film, StickyNote, Trash2, Maximize2, Upload, ExternalLink, CalendarCheck, MapPin, RefreshCw, X } from 'lucide-react';
+import { Check, Repeat, CalendarDays, ChevronLeft, ChevronRight, LayoutTemplate, Plus, Link2, FileText, Music, Film, StickyNote, Trash2, Maximize2, Upload, ExternalLink, CalendarCheck, MapPin, RefreshCw, X } from 'lucide-react';
 import { PageHead } from '../components/Shell';
 import { useEditors } from '../components/Editors';
+import { useCompleteTask, type CalData } from '../lib/data';
 import { TimeGrid, movedTimes } from '../components/TimeGrid';
 import { TaskRow } from '../components/TaskRow';
 import { QuickAdd } from '../components/QuickAdd';
@@ -30,7 +31,7 @@ export default function DayPage() {
   return <DayInner day={date} key={date} />;
 }
 
-const DAY_SECTIONS: [string, string][] = [['plan', 'Hourly plan'], ['goal', 'Daily goal'], ['mood', 'Mood'], ['untimed', 'To do'], ['general', 'General to-dos'], ['pending', 'Pending tasks'], ['posts', 'Social media posts'], ['journal', 'Journal'], ['fromday', 'From this day']];
+const DAY_SECTIONS: [string, string][] = [['agenda', 'This day'], ['plan', 'Hourly plan'], ['goal', 'Daily goal'], ['mood', 'Mood'], ['general', 'Someday · no date'], ['pending', 'Pending tasks'], ['posts', 'Social media posts'], ['journal', 'Journal'], ['fromday', 'From this day']];
 const MOODS: [string, string][] = [['radiant', '🤩'], ['happy', '😊'], ['calm', '😌'], ['tired', '😴'], ['sad', '😢'], ['anxious', '😟'], ['angry', '😤'], ['inspired', '✨']];
 export const MOOD_LABEL: Record<string, string> = { radiant: 'Radiant', happy: 'Happy', calm: 'Calm', tired: 'Tired', sad: 'Sad', anxious: 'Anxious', angry: 'Angry', inspired: 'Inspired' };
 
@@ -93,6 +94,72 @@ function FromThisDay({ day, title }: { day: DayKey; title: string }) {
   );
 }
 
+/** Everything planned for one day in one checkable list: events, timed and untimed tasks, repeats, follow-ups. */
+function DayAgenda({ day, data, title }: { day: DayKey; data?: CalData; title: string }) {
+  const { openTask, openEvent } = useEditors();
+  const complete = useCompleteTask();
+  const toast = useToast();
+  const today = todayKey();
+  const tasks = (data?.tasks ?? []).filter((t) => t.status !== 'cancelled' && !t.parent_task_id);
+  const real = new Set(tasks.map((t) => t.id));
+  const events = data?.events ?? [];
+  const extras = (data?.extras ?? []).filter((x) => x.day === day && !(x.kind === 'repeat' && x.task && real.has(x.task.id)));
+  const mins = (iso?: string | null) => (iso ? minutesOf(iso) : -1);
+  const timed = [
+    ...events.filter((e) => !e.all_day).map((e) => ({ k: `e${e.id}`, m: mins(e.starts_at), node: (
+      <div key={`e${e.id}`} className="task-row" role="button" tabIndex={0} onClick={() => openEvent(e)} onKeyDown={(k) => k.key === 'Enter' && openEvent(e)}>
+        <span className="check" aria-hidden style={{ borderStyle: 'dashed' }}><CalendarDays size={12} /></span>
+        <div className="t"><b>{e.title}</b><div className="meta"><span className="mono">{hhmm(minutesOf(e.starts_at))}{e.ends_at ? `–${hhmm(minutesOf(e.ends_at))}` : ''}</span><span>Event</span></div></div>
+      </div>) })),
+    ...tasks.filter((t) => t.starts_at).map((t) => ({ k: t.id, m: mins(t.starts_at), node: <TaskRow key={t.id} task={t} /> })),
+    ...extras.filter((x) => x.kind === 'repeat' && x.task?.starts_at).map((x) => ({ k: x.id, m: mins(x.task!.starts_at), node: <RepeatRow key={x.id} x={x} /> })),
+  ].sort((a, b) => a.m - b.m);
+  const untimed = tasks.filter((t) => !t.starts_at);
+  const reps = extras.filter((x) => x.kind === 'repeat' && !x.task?.starts_at);
+  const others = extras.filter((x) => x.kind !== 'repeat');
+  const allDay = events.filter((e) => e.all_day);
+  const doneN = tasks.filter((t) => t.status === 'done').length;
+  const total = tasks.length + extras.filter((x) => x.kind === 'repeat').length;
+
+  function RepeatRow({ x }: { x: NonNullable<CalData['extras']>[number] }) {
+    const t = x.task!;
+    const open = () => openTask(t);
+    return (
+      <div className="task-row" role="button" tabIndex={0} onClick={open} onKeyDown={(k) => k.key === 'Enter' && open()}>
+        <button type="button" className="check" aria-label="Complete"
+          onClick={async (e) => {
+            e.stopPropagation();
+            if (day > today) { toast.ok('This repeat can be ticked on its day'); return; }
+            try { await complete.mutateAsync({ id: t.id, done: true }); toast.ok('Done, next occurrence added'); } catch (er) { toast.fail(er); }
+          }} />
+        <div className="t"><b>{t.title}</b><div className="meta">{t.starts_at && <span className="mono">{hhmm(minutesOf(t.starts_at))}</span>}<span><Repeat size={12} /> Repeats</span></div></div>
+      </div>
+    );
+  }
+
+  return (
+    <section className="glass panel todo-box day-agenda">
+      <div className="panel-head"><h2>{title}</h2><span className="count">{doneN}/{total}</span></div>
+      <p className="small muted todo-sub">Everything planned for this day in one list. Tick what is done; tap a row to open it.</p>
+      <QuickAdd placeholder="Add a to-do for this day…" fields={{ due_date: day }} />
+      {allDay.length > 0 && <div className="row" style={{ margin: '8px 0' }}>{allDay.map((e) => <button type="button" key={e.id} className="pill event" style={{ fontSize: 13, padding: '4px 10px', cursor: 'pointer', border: 0 }} onClick={() => openEvent(e)}><CalendarDays size={12} /> {e.title}</button>)}</div>}
+      {total + timed.length + others.length === 0 && allDay.length === 0 ? <p className="small muted">Nothing planned for this day yet.</p> : (
+        <div className="task-list">
+          {timed.map((i) => i.node)}
+          {untimed.map((t) => <TaskRow key={t.id} task={t} />)}
+          {reps.map((x) => <RepeatRow key={x.id} x={x} />)}
+          {others.map((x) => (
+            <div key={x.id} className="task-row" role={x.href ? 'button' : undefined} tabIndex={x.href ? 0 : undefined} onClick={x.href ? () => window.location.assign(`${import.meta.env.BASE_URL}${x.href}`) : undefined}>
+              <span className="check" aria-hidden style={{ borderStyle: 'dashed' }}><Check size={12} /></span>
+              <div className="t"><b>{x.label}</b></div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function DayInner({ day }: { day: DayKey }) {
   const nav = useNavigate();
   const { openTask, openEvent, openPost } = useEditors();
@@ -102,7 +169,6 @@ function DayInner({ day }: { day: DayKey }) {
   const onMove = useGridHandlers();
   const isToday = day === todayKey();
   const hs = hol.byDay.get(day) ?? [];
-  const unscheduled = (data.data?.tasks ?? []).filter((t) => !t.starts_at && t.status !== 'cancelled');
   const allDayEvents = (data.data?.events ?? []).filter((e) => e.all_day);
   const allTasks = useTasks();
   const general = (allTasks.data ?? []).filter((t) => !t.due_date && !t.starts_at && !t.parent_task_id && t.status !== 'done' && t.status !== 'cancelled');
@@ -111,6 +177,7 @@ function DayInner({ day }: { day: DayKey }) {
   const lay = useLayout('day', DAY_SECTIONS.map(([id, label]) => ({ id, label })));
   const T = (id: string, d: string) => lay.nameOf(id, d);
   const sections: Record<string, React.ReactNode> = {
+    agenda: <DayAgenda day={day} data={data.data} title={T('agenda', 'This day')} />,
     plan: (
         <section className="glass panel">
           <div className="panel-head"><h2>{T('plan', 'Hourly plan')}</h2><span className="small muted">08:00 – 23:00</span></div>
@@ -129,19 +196,11 @@ function DayInner({ day }: { day: DayKey }) {
               <div className="task-list">{overdue.data!.map((t) => <TaskRow key={t.id} task={t} overdue />)}</div>
             </section>
     ) : null,
-    untimed: (
-          <section className="glass panel todo-box">
-            <div className="panel-head"><h2>{T('untimed', 'To do')}</h2><span className="count">{unscheduled.filter((t) => t.status === 'done').length}/{unscheduled.length}</span></div>
-            <p className="small muted todo-sub">Tasks for {isToday ? 'today' : formatLong(day)} without a time. Give one a time to put it on the hourly plan.</p>
-            <QuickAdd placeholder="Add a to-do for this day…" fields={{ due_date: day }} />
-            {unscheduled.length > 0 && <div className="task-list">{unscheduled.filter((t) => !t.parent_task_id).map((t) => <TaskRow key={t.id} task={t} />)}</div>}
-          </section>
-    ),
     general: (
           <section className="glass panel todo-box general">
-            <div className="panel-head"><h2>{T('general', 'General to-dos')}</h2><span className="count">{general.length}</span></div>
-            <p className="small muted todo-sub">Things to do some day, not tied to a date. Set a date to move one into a day.</p>
-            <QuickAdd placeholder="Add a general to-do…" fields={{}} />
+            <div className="panel-head"><h2>{T('general', 'Someday · no date')}</h2><span className="count">{general.length}</span></div>
+            <p className="small muted todo-sub">Ideas and errands without a date. They never show on a day until you give them one — then they appear under This day.</p>
+            <QuickAdd placeholder="Add something for someday…" fields={{}} />
             {general.length > 0 && <div className="task-list">{general.map((t) => <TaskRow key={t.id} task={t} />)}</div>}
           </section>
     ),

@@ -469,13 +469,28 @@ function Routines() {
   const complete = useCompleteTask();
   const toast = useToast();
   const today = todayKey();
-  const rows = (all.data ?? []).filter((t) => t.rrule && (t.status === 'todo' || t.status === 'doing') && t.due_date).map((t) => {
+  const rows = (all.data ?? []).filter((t) => (t.status === 'todo' || t.status === 'doing') && t.due_date).map((t) => {
     const root = t.recurrence_parent ?? t.id;
-    const last = (all.data ?? []).filter((x) => x.status === 'done' && x.completed_at && ((x.recurrence_parent ?? x.id) === root)).sort((a, b) => b.completed_at!.localeCompare(a.completed_at!))[0];
+    const last = t.rrule ? (all.data ?? []).filter((x) => x.status === 'done' && x.completed_at && ((x.recurrence_parent ?? x.id) === root)).sort((a, b) => b.completed_at!.localeCompare(a.completed_at!))[0] : undefined;
     const days = Math.round((Date.parse(t.due_date! + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86_400_000);
-    const every = Number(/INTERVAL=(\d+)/.exec(t.rrule!)?.[1] ?? 1);
+    const every = t.rrule ? Number(/INTERVAL=(\d+)/.exec(t.rrule)?.[1] ?? 1) : 0;
     return { t, last, days, every };
-  }).sort((a, b) => a.days - b.days);
+  }).sort((a, b) => a.days - b.days || (a.t.starts_at ?? '~').localeCompare(b.t.starts_at ?? '~'));
+  const evRange = useCalendarRange(today, addDays(today, 90));
+  const evRows = (evRange.data?.events ?? []).filter((e) => e.ends_at >= new Date().toISOString()).map((e) => {
+    const d = dayKeyOf(e.starts_at) < today ? today : dayKeyOf(e.starts_at);
+    return { e, day: d, days: Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86_400_000) };
+  });
+  type Item = { kind: 't'; r: (typeof rows)[number]; days: number; at: string } | { kind: 'e'; r: (typeof evRows)[number]; days: number; at: string };
+  const items: Item[] = [
+    ...rows.map((r) => ({ kind: 't' as const, r, days: r.days, at: r.t.starts_at ?? '~' })),
+    ...evRows.map((r) => ({ kind: 'e' as const, r, days: r.days, at: r.e.all_day ? '' : r.e.starts_at })),
+  ].sort((a, b) => a.days - b.days || a.at.localeCompare(b.at));
+  const upcoming = items.filter((r) => r.days >= 0);
+  const overdue = items.filter((r) => r.days < 0);
+  const [allOpen, setAllOpen] = useState(false);
+  const shown = allOpen ? [...upcoming, ...overdue] : upcoming.slice(0, 5);
+  const { openEvent } = useEditors();
   const save = useSaveTask();
   const { openTask } = useEditors();
   const [adding, setAdding] = useState(false);
@@ -507,9 +522,17 @@ function Routines() {
           <div className="row"><button type="button" className={`btn btn-sm ${f.email ? 'btn-primary' : 'btn-glass'}`} aria-pressed={f.email} onClick={() => setF({ ...f, email: !f.email })}>{f.email ? <MailCheck size={14} /> : <Mail size={14} />}{f.email ? 'Email reminder on' : 'Also email me'}</button><button type="button" className="btn btn-primary btn-sm" onClick={add} disabled={save.isPending}><Check size={14} />Save</button><button type="button" className="btn btn-glass btn-sm" onClick={() => openTask({ due_date: f.day || today, rrule: f.rrule || null, title: f.title })}><ListPlus size={14} />Details</button></div>
         </div>
       )}
-      {!rows.length && !adding && <p className="small muted" style={{ margin: 0 }}>No recurring reminders yet. Use “Add” to set up a repeating (daily, weekly, monthly) or one-time reminder.</p>}
+      {!items.length && !adding && <p className="small muted" style={{ margin: 0 }}>No upcoming tasks or reminders. Use “Add” to set up a repeating (daily, weekly, monthly) or one-time reminder.</p>}
       <div style={{ display: 'grid', gap: 8 }}>
-        {rows.map(({ t, last, days, every }) => (
+        {shown.map((it) => it.kind === 'e' ? (
+          <div key={'e' + it.r.e.id} className={`routine${it.days <= 1 ? ' soon' : ''}`}>
+            <div style={{ minWidth: 0, cursor: 'pointer' }} role="button" tabIndex={0} onClick={() => openEvent(it.r.e)} onKeyDown={(e) => e.key === 'Enter' && openEvent(it.r.e)}>
+              <b>{it.r.e.title}</b>
+              <div className="small muted">{formatShort(it.r.day)}{it.r.e.all_day ? '' : ` · ${hhmm(minutesOf(it.r.e.starts_at))}`} · {it.days === 0 ? 'today' : it.days === 1 ? 'tomorrow' : `in ${it.days} days`}</div>
+            </div>
+            <button type="button" className="btn btn-glass btn-sm" aria-label="Open event" onClick={() => openEvent(it.r.e)}><CalendarPlus size={14} /></button>
+          </div>
+        ) : (({ t, last, days, every }) => (
           <div key={t.id} className={`routine${days <= 1 ? ' soon' : ''}`}>
             <div style={{ minWidth: 0, cursor: 'pointer' }} role="button" tabIndex={0} onClick={() => openTask(t)} onKeyDown={(e) => e.key === 'Enter' && openTask(t)}>
               <b>{t.title}</b>
@@ -519,11 +542,12 @@ function Routines() {
               <button type="button" className={`btn btn-sm ${t.notify_email ? 'btn-primary' : 'btn-glass'}`} aria-pressed={!!t.notify_email} aria-label={t.notify_email ? 'Email reminder on' : 'Also email me'}
                 onClick={async () => { try { await save.mutateAsync({ id: t.id, title: t.title, notify_email: !t.notify_email }); toast.ok(t.notify_email ? 'Email reminder off' : 'Email reminder on'); } catch (x) { toast.fail(x); } }}>{t.notify_email ? <MailCheck size={14} /> : <Mail size={14} />}</button>
               <button type="button" className={`btn btn-sm ${days <= 1 ? 'btn-primary' : 'btn-glass'}`} title={days > 1 ? 'Done early? The next date counts from today' : 'Done'}
-                onClick={async () => { try { await complete.mutateAsync({ id: t.id, done: true }); toast.ok('Done, next date is ready'); } catch (x) { toast.fail(x); } }}><Check size={14} />Done</button>
+                onClick={async () => { try { await complete.mutateAsync({ id: t.id, done: true }); toast.ok(t.rrule ? 'Done, next date is ready' : 'Done'); } catch (x) { toast.fail(x); } }}><Check size={14} />Done</button>
             </span>
           </div>
-        ))}
+        ))(it.r))}
       </div>
+      {items.length > shown.length || allOpen ? <button type="button" className="btn btn-glass btn-sm" style={{ marginTop: 8 }} onClick={() => setAllOpen((v) => !v)}><ListPlus size={14} />{allOpen ? 'Show next 5' : `Show all (${items.length})`}</button> : null}
     </section>
   );
 }

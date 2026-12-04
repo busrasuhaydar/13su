@@ -150,12 +150,12 @@ export function useUpdateProfile() {
 
 // ── Calendar aralığı ─────────────────────────────────────
 export type CalOppDate = import('./types').OppDate & { opportunities: { title: string; status: import('./types').OppStatus } | null };
-export interface CalExtra { id: string; day: DayKey; label: string; kind: 'followup' | 'milestone' | 'project' | 'repeat' | 'ext'; href?: string; color?: string }
+export interface CalExtra { id: string; day: DayKey; label: string; kind: 'followup' | 'milestone' | 'project' | 'repeat' | 'ext'; href?: string; color?: string; task?: Task }
 export interface CalData { tasks: Task[]; events: CalEvent[]; posts: import('./types').SocialPost[]; oppDates: CalOppDate[]; extras: CalExtra[] }
 /** Recurring görevin (ör. 15 günde bir) aralıktaki gelecek örnekleri. */
 function projectRepeats(t: Task, from: DayKey, to: DayKey): CalExtra[] {
   if (!t.rrule || !t.due_date) return [];
-  return occurrences(t.rrule, t.due_date, from, to).map((k) => ({ id: `rep-${t.id}-${k}`, day: k, label: `↻ ${t.title}`, kind: 'repeat' as const }));
+  return occurrences(t.rrule, t.due_date, from, to).map((k) => ({ id: `rep-${t.id}-${k}`, day: k, label: `↻ ${t.title}`, kind: 'repeat' as const, task: t }));
 }
 export function useCalendarRange(from: DayKey, to: DayKey) {
   return useQuery({
